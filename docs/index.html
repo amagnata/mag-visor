@@ -113,7 +113,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <h2>O que ele mostra</h2>
   <div class="feat">
     <div><h3>Temperatura e uso</h3><p>CPU, GPU, disco, memória e placa-mãe, além de ventoinhas, consumo, clock e internet. O que aparece depende dos sensores do seu PC.</p></div>
-    <div><h3>Vídeo de qualquer duração</h3><p>MP4, MKV, AVI, MOV, WEBM e GIF, com lista de reprodução e os dados do PC por cima. Também espelha o monitor.</p></div>
+    <div><h3>Vídeo de qualquer duração</h3><p>MP4, MKV, AVI, MOV, WEBM e GIF, com lista de reprodução e os dados do PC por cima. Também espelha o monitor. <a href="#video">Veja o limite do vídeo</a>.</p></div>
     <div><h3>FPS do jogo</h3><p>Um layout só para jogo entra quando você abre a tela cheia e sai quando você fecha.</p></div>
     <div><h3>Música</h3><p>Nome, artista, capa e barras que acompanham o som que está tocando no Windows.</p></div>
     <div><h3>Do jeito que você montar</h3><p>Editor de arrastar com anéis, ponteiros, gráficos, textos, imagens e fontes. A tela gira em 0°, 90°, 180° e 270°.</p></div>
@@ -169,7 +169,11 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
     <div><h3 style="margin:0">Já testado</h3><ul class="st">
       <li>O programa abre no Windows</li><li>Layouts, preparo de vídeo, música e espelho do monitor</li><li>O Windows reconhece a placa pela USB</li><li>O firmware novo acende a tela na placa de verdade</li><li>30 quadros por segundo em uma placa simulada</li></ul></div>
     <div class="wait"><h3 style="margin:0">Falta resolver ou confirmar</h3><ul class="st">
-      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>Vídeo a 30 quadros por segundo na placa de verdade</li><li>A leitura das temperaturas, corrigida depois de falhar no primeiro teste</li><li>As duas versões da tela, ILI9341 e ST7789</li></ul></div>
+      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>Vídeo a 30 quadros por segundo: na placa de verdade, ficou entre 16 e 25</li><li>A leitura das temperaturas, corrigida depois de falhar no primeiro teste</li><li>As duas versões da tela, ILI9341 e ST7789</li></ul></div>
+  </div>
+  <div id="video" style="margin-top:40px">
+    <h3>O vídeo tem limite</h3>
+    <p style="margin-top:8px">O visor é pequeno, com 320 × 240 pontos, e recebe a imagem comprimida pelo cabo USB. Por isso, o vídeo não fica com a qualidade nem com a fluidez de um monitor. No teste com a placa de verdade, a versão 2.0.2 mostrou 16 quadros por segundo com vídeo em tela cheia e 25 com os dados do PC por cima. A meta é 30, e o trabalho continua.</p>
   </div>
   <p style="margin-top:28px">Testou aí? <a href="https://github.com/amagnata/mag-visor/issues">Conte o resultado no GitHub</a>, dizendo qual tela veio na sua placa.</p>
 </section>
