@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAG, visor para gabinete</title>
+<meta name="claude:search" content="Site de divulgação do MAG, programa gratuito para Windows que mostra temperaturas, vídeos, relógio e música numa telinha ESP32 dentro do gabinete do PC. Tem uma placa interativa para experimentar os layouts, a ficha da placa, o passo a passo de instalação e perguntas frequentes. Visual amarelo e preto.">
+<meta name="description" content="Programa para Windows que mostra temperaturas, vídeos, relógio e música numa telinha ESP32-2432S028R dentro do gabinete.">
+<meta property="og:title" content="MAG, visor para gabinete">
+<meta property="og:description" content="Temperaturas, vídeos, relógio e música numa telinha dentro do PC.">
+<meta property="og:image" content="https://amagnata.github.io/mag-visor/img/capa.png">
+<link rel="icon" href="img/icone.png">
+<style>
+@font-face{font-family:Raj;src:url(fontes/Rajdhani-Bold.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Int;src:url(fontes/Inter.woff2);font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--y:#ffd020;--k:#15140f;--w:#fff;--r:#d8321a;--g:#5b574a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--w);color:var(--k);font:16px/1.6 Int,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.logo{font-family:Raj,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,60px)}h2{font-size:clamp(32px,4vw,44px)}h3{font-size:24px}
+p{margin:0;max-width:62ch}a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--r);outline-offset:3px}
+.band{padding:clamp(48px,7vw,88px) max(20px,calc((100vw - 1180px)/2))}
+.y{background:var(--y)}.k{background:var(--k);color:#f6f1df}
+nav{display:flex;align-items:center;gap:8px 24px;padding-block:10px;flex-wrap:wrap}
+nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}.logo{font-size:32px!important;margin-right:auto}
+.hero{padding-top:0;padding-bottom:clamp(32px,4vw,56px)}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,56px);align-items:center;padding-top:16px}
+.top p{margin-top:18px;font-size:18px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:2px solid var(--k);border-radius:8px;font-weight:700;text-decoration:none}
+.b.f{background:var(--k);color:#fff}.b:hover{background:#fff;color:var(--k)}
+.top small{display:block;margin-top:14px;font-size:14px}
+/* gabinete */
+.case{position:relative;aspect-ratio:7/5.4;border-radius:18px;background:#1d1c1a;box-shadow:inset 0 0 0 10px #0c0b0a,inset 0 0 0 12px #3a3834,0 22px 0 -8px #b98f00;overflow:hidden;display:grid;place-items:center}
+.case svg{position:absolute;inset:0;width:100%;height:100%}
+.pcb{position:relative;width:76%;aspect-ratio:86/50;border-radius:2.2%/3.8%;background:#f2bd12;box-shadow:inset 0 2px 0 #ffe58a,inset 0 -3px 0 #b98700,0 16px 24px #000a}
+.pcb i{position:absolute;width:4%;aspect-ratio:1;border-radius:50%;background:#1d1c1a;box-shadow:0 0 0 .32em #d9d5c8;font-size:clamp(5px,1vw,9px)}
+.pcb i:nth-of-type(1){left:2.6%;top:5%}.pcb i:nth-of-type(2){left:2.6%;bottom:5%}.pcb i:nth-of-type(3){right:2.6%;top:5%}.pcb i:nth-of-type(4){right:2.6%;bottom:5%}
+.pcb b{position:absolute;right:-1.6%;top:40%;width:6%;height:17%;border-radius:3px;background:linear-gradient(#e9e9e9,#8d8d8d)}
+.vid{position:absolute;inset:1.5% 9.5%;background:#050505;border-radius:3px;box-shadow:0 0 0 1px #000}
+.vid img,.vid video{position:absolute;left:8.5%;top:7.6%;width:83%;height:84.8%;object-fit:contain;background:#000}
+.pcb.v{width:auto;height:88%;aspect-ratio:50/86}
+.pcb.v .vid{inset:9.5% 1.5%}.pcb.v .vid img,.pcb.v .vid video{left:7.6%;top:8.5%;width:84.8%;height:83%}
+.pcb.v i{width:7%}.pcb.v i:nth-of-type(1){left:5%;top:2.6%}.pcb.v i:nth-of-type(2){left:5%;bottom:2.6%}.pcb.v i:nth-of-type(3){right:5%;top:2.6%}.pcb.v i:nth-of-type(4){right:5%;bottom:2.6%}
+.pcb.v b{right:42%;top:auto;bottom:-1.6%;width:17%;height:6%}
+.pick{margin-top:34px}
+.pick p{font-weight:600}
+.row{display:flex;gap:12px;overflow-x:auto;padding:12px 6px 14px;scroll-padding-left:6px;scroll-snap-type:x proximity}
+.row button{flex:none;scroll-snap-align:start;border:0;background:none;padding:0;font:600 14px Int,sans-serif;color:var(--k);cursor:pointer;text-align:left}
+.row img{display:block;height:96px;width:auto;border-radius:6px;margin-bottom:6px;box-shadow:0 0 0 2px var(--k)}
+.row [aria-pressed=true] img{box-shadow:0 0 0 5px var(--k)}
+.row [aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+/* recursos */
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,5vw,72px);margin-top:36px}
+.feat p{margin-top:8px}
+/* placa */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,5vw,72px);align-items:start}
+.model{font:700 clamp(34px,5.6vw,68px)/1 Raj,sans-serif;color:var(--y);margin:14px 0 20px;overflow-wrap:anywhere}
+.k a{color:var(--y)}
+dl{margin:0}dl div{display:grid;grid-template-columns:9.5em 1fr;gap:4px 16px;padding:11px 0;border-top:1px solid #46433a}
+dt{color:#c3bca5}dd{margin:0;font-weight:600}
+.two h3{margin:28px 0 8px}
+/* passos */
+ol{list-style:none;margin:36px 0 0;padding:0;counter-reset:n;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+li{counter-increment:n}ol li::before{content:counter(n);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--k);color:var(--y);font:700 28px Raj,sans-serif;margin-bottom:14px}
+ol p{margin-top:8px}
+/* estado */
+.st{list-style:none;margin:16px 0 0;padding:0}.st li{padding:12px 0;border-top:2px solid var(--k)}
+.wait li{border-color:var(--r)}
+details{border-top:2px solid var(--k)}details:last-of-type{border-bottom:2px solid var(--k)}
+summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{padding:0 0 20px}
+.faq{margin-top:28px}footer{font-size:15px}footer p+p{margin-top:12px}
+@media(max-width:860px){.top,.two,.feat{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:repeat(2,minmax(0,1fr))}nav a:not(.logo):not(.gh){display:none}.pcb{width:84%}}
+@media(max-width:520px){ol{grid-template-columns:minmax(0,1fr)}.b{width:100%}dl div{grid-template-columns:7.5em 1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band y hero">
+  <nav aria-label="Principal">
+    <a class="logo" href="#inicio">MAG</a>
+    <a href="#recursos">O que mostra</a><a href="#placa">A placa</a><a href="#instalar">Instalar</a><a href="#duvidas">Dúvidas</a>
+    <a class="gh" href="https://github.com/amagnata/mag-visor">GitHub</a>
+  </nav>
+  <div class="top" id="inicio">
+    <div>
+      <h1>Uma telinha dentro do gabinete com tudo do seu PC</h1>
+      <p>O MAG mostra temperaturas, FPS do jogo, vídeos, relógio e música numa placa ESP32 com tela de 2,8 polegadas, ligada por USB. Você escolhe o visual, ele cuida do resto.</p>
+      <div class="cta">
+        <!-- Quando houver versão: href="https://github.com/amagnata/mag-visor/releases/latest/download/MAG-Instalador.exe", texto "Baixar para Windows" -->
+        <a class="b f" href="#estado">Download em breve</a>
+        <a class="b" href="#placa">Qual placa comprar</a>
+      </div>
+      <small>Grátis, para Windows 10 e 11 de 64 bits. O instalador sai quando a imagem estiver boa na placa: <a href="#estado">veja como está</a>.</small>
+    </div>
+    <div class="case" role="img" aria-label="Ilustração da placa amarela com a tela ligada dentro de um gabinete">
+      <svg viewBox="0 0 700 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="fans"></svg>
+      <div class="pcb" id="pcb"><i></i><i></i><i></i><i></i><b></b><div class="vid" id="tela"><video src="img/video.mp4" poster="img/video-com-dados.png" autoplay muted loop playsinline></video></div></div>
+    </div>
+  </div>
+  <div class="pick" id="layouts">
+    <p>Toque num layout para ver na placa. Estes já vêm prontos, e dá para criar os seus.</p>
+    <div class="row" id="row"></div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="recursos">
+  <h2>O que ele mostra</h2>
+  <div class="feat">
+    <div><h3>Temperatura e uso</h3><p>CPU, GPU, disco, memória e placa-mãe, além de ventoinhas, consumo, clock e internet. O que aparece depende dos sensores do seu PC.</p></div>
+    <div><h3>Vídeo de qualquer duração</h3><p>MP4, MKV, AVI, MOV, WEBM e GIF, com lista de reprodução e os dados do PC por cima. Também espelha o monitor.</p></div>
+    <div><h3>FPS do jogo</h3><p>Um layout só para jogo entra quando você abre a tela cheia e sai quando você fecha.</p></div>
+    <div><h3>Música</h3><p>Nome, artista, capa e barras que acompanham o som que está tocando no Windows.</p></div>
+    <div><h3>Do jeito que você montar</h3><p>Editor de arrastar com anéis, ponteiros, gráficos, textos, imagens e fontes. A tela gira em 0°, 90°, 180° e 270°.</p></div>
+    <div><h3>Funciona sozinho</h3><p>Abre com o Windows, encontra a placa, reconecta e continua rodando com a janela fechada. Avisa quando algo esquenta demais.</p></div>
+  </div>
+</section>
+
+<section class="band k" id="placa">
+  <div class="two">
+    <div>
+      <h2>A placa certa</h2>
+      <div class="model">ESP32-2432S028R</div>
+      <p>É a placa amarela conhecida como “Cheap Yellow Display”. Confira esse código no anúncio e no verso dela. Placas parecidas, de outro tamanho ou com outro código, não funcionam com o MAG.</p>
+      <h3>Existem duas telas</h3>
+      <p>A mesma placa é vendida com o controlador de tela ILI9341 ou ST7789. O MAG traz o firmware das duas. Se a tela ficar branca depois de instalar, escolha a outra opção no programa e grave de novo.</p>
+      <h3>Que cabo usar</h3>
+      <p>Um cabo USB de dados, não só de carga. Em placas que também têm USB-C, use um cabo USB-A para USB-C, porque o cabo USB-C dos dois lados costuma não funcionar.</p>
+    </div>
+    <dl>
+      <div><dt>Processador</dt><dd>ESP32, dois núcleos a 240 MHz</dd></div>
+      <div><dt>Tela</dt><dd>2,8 polegadas, 320 × 240, colorida</dd></div>
+      <div><dt>Controlador</dt><dd>ILI9341 ou ST7789</dd></div>
+      <div><dt>Memória flash</dt><dd>4 MB</dd></div>
+      <div><dt>Conversor USB</dt><dd>CH340</dd></div>
+      <div><dt>Toque</dt><dd>Resistivo, XPT2046 (o MAG não usa)</dd></div>
+      <div><dt>Luz traseira</dt><dd>LED RGB, muda de cor com a temperatura</dd></div>
+      <div><dt>Ligação</dt><dd>USB no PC, sem solda</dd></div>
+      <div><dt>Pinos</dt><dd><a href="https://github.com/amagnata/mag-visor/blob/main/PLACA.md">Tabela completa no GitHub</a></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band y" id="instalar">
+  <h2>Como instalar</h2>
+  <ol>
+    <li><h3>Baixe e instale</h3><p>O instalador ainda vai ser publicado. Nele, marque “Temperatura da CPU e da placa-mãe” se quiser essas leituras.</p></li>
+    <li><h3>Ligue a placa</h3><p>Use uma porta USB do próprio PC, sem hub. Se o Windows não reconhecer, instale o <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">driver CH340</a>.</p></li>
+    <li><h3>Grave o firmware</h3><p>No MAG, abra Visor e clique em “Instalar o firmware na placa”. Ele faz um backup antes.</p></li>
+    <li><h3>Escolha o layout</h3><p>Clique em um dos prontos, coloque seus vídeos ou monte o seu.</p></li>
+  </ol>
+</section>
+
+<section class="band" id="estado">
+  <h2>Como está o projeto</h2>
+  <div class="two" style="margin-top:28px">
+    <div><h3 style="margin:0">Já testado</h3><ul class="st">
+      <li>O programa abre no Windows</li><li>Layouts, preparo de vídeo, música e espelho do monitor</li><li>O Windows reconhece a placa pela USB</li><li>O firmware novo acende a tela na placa de verdade</li><li>30 quadros por segundo em uma placa simulada</li></ul></div>
+    <div class="wait"><h3 style="margin:0">Falta resolver ou confirmar</h3><ul class="st">
+      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>Vídeo a 30 quadros por segundo na placa de verdade</li><li>A leitura das temperaturas, corrigida depois de falhar no primeiro teste</li><li>As duas versões da tela, ILI9341 e ST7789</li></ul></div>
+  </div>
+  <p style="margin-top:28px">Testou aí? <a href="https://github.com/amagnata/mag-visor/issues">Conte o resultado no GitHub</a>, dizendo qual tela veio na sua placa.</p>
+</section>
+
+<section class="band" id="duvidas" style="padding-top:0">
+  <h2>Dúvidas</h2>
+  <div class="faq">
+    <details><summary>O Windows avisou que o programa é desconhecido. É normal?</summary><p>Sim. O instalador ainda não tem assinatura digital, então o Windows pode mostrar esse aviso. Baixe só por este site ou pelo GitHub, onde o código está aberto e há um código de conferência (SHA-256) do arquivo.</p></details>
+    <details><summary>Para que serve o driver PawnIO?</summary><p>Ele permite ler a temperatura da CPU e da placa-mãe. É opcional na instalação. Alguns jogos com antitrapaça podem reclamar dele, e dá para remover em Aplicativos do Windows.</p></details>
+    <details><summary>Dá para voltar a placa como estava?</summary><p>Sim. Antes de gravar, o MAG salva um backup completo da placa. Em Visor, clique em “Voltar um backup” e escolha o arquivo.</p></details>
+    <details><summary>O MAG envia meus dados para algum lugar?</summary><p>Os dados do PC vão só para a placa, pela USB. O programa só usa a internet se você informar uma cidade para mostrar o clima, que vem do Open-Meteo.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="band k">
+  <p><strong>MAG</strong>, feito por <a href="https://github.com/amagnata">amagnata</a>. <a href="https://github.com/amagnata/mag-visor">Código</a>, <a href="https://github.com/amagnata/mag-visor/releases">versões</a> e <a href="https://github.com/amagnata/mag-visor/blob/main/licencas/COMPONENTES.txt">componentes de outros autores</a>.</p>
+  <p>As telas desta página foram geradas pelo próprio programa com valores de exemplo. A placa e o gabinete são ilustrações.</p>
+</footer>
+<script>
+{
+const L=[["video-com-dados","Vídeo com dados"],["painel","Painel"],["aneis","Anéis"],["temperaturas","Temperaturas"],["cyberpunk","Cyberpunk"],["jogo","Jogo"],["musica","Música"],["vertical","Vertical",1],["graficos","Gráficos"],["relogio-analogico","Relógio analógico"],["relogio-e-clima","Relógio e clima"],["terminal","Terminal"],["minimalista","Minimalista"],["so-video","Só vídeo"],["vertical-com-video","Vertical com vídeo",1]];
+const $=i=>document.getElementById(i),row=$('row'),tela=$('tela'),first=tela.innerHTML;
+row.innerHTML=L.map(([s,n,v],i)=>`<button type="button" aria-pressed="${!i}"><img src="img/${s}.png" width="${v?240:320}" height="${v?320:240}" alt="">${n}</button>`).join('');
+const still=()=>{const v=tela.querySelector('video');if(v&&matchMedia('(prefers-reduced-motion:reduce)').matches){v.removeAttribute('autoplay');v.pause()}};
+[...row.children].forEach((b,i)=>b.addEventListener('click',()=>{
+  const [s,n,v]=L[i];
+  [...row.children].forEach(o=>o.setAttribute('aria-pressed',o===b));
+  $('pcb').classList.toggle('v',!!v);
+  tela.innerHTML=i?`<img src="img/${s}.png" alt="Layout ${n}">`:first;still();
+  const c=document.querySelector('.case').getBoundingClientRect();
+  if(c.top<0)document.querySelector('.case').scrollIntoView({block:'start'});
+}));
+still();
+const fan=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#141311" stroke="#34322d" stroke-width="6"/>`+[...Array(7)].map((_,i)=>`<path d="M${x} ${y}q${r*.2} ${-r*.5} ${r*.62} ${-r*.66}q${r*.1} ${r*.36} ${-r*.62} ${r*.66}" fill="#2b2925" transform="rotate(${i*360/7} ${x} ${y})"/>`).join('')+`<circle cx="${x}" cy="${y}" r="${r*.24}" fill="#38352f"/>`;
+$('fans').innerHTML=fan(118,96,104)+fan(118,444,104)+fan(590,470,120)+'<path d="M330 12h340v96H330z" fill="#272521"/><path d="M350 32h300v10H350zM350 54h300v10H350zM350 76h300v10H350z" fill="#141311"/><path d="M588 270C660 270 640 200 690 190" stroke="#0b0a09" stroke-width="12" fill="none"/>';
+}
+</script>
+</body>
+</html>
