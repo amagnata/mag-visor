@@ -63,7 +63,7 @@ nav a:hover{text-decoration:underline}.logo{font-size:32px!important;margin-righ
 dl{margin:0}dl div{display:grid;grid-template-columns:9.5em 1fr;gap:4px 16px;padding:11px 0;border-top:1px solid #46433a}
 dt{color:#c3bca5}dd{margin:0;font-weight:600}
 .two h3{margin:28px 0 8px}
-.buy{display:grid;gap:12px;margin-top:4px}.buy a{display:block;padding:14px 18px;border-radius:8px;background:var(--y);color:var(--k);text-decoration:none}.buy a:hover{background:#fff}.buy strong{display:block;font-size:18px}.buy+p{margin-top:12px;font-size:14px;color:#c3bca5}
+.size{border:2px solid var(--y);border-radius:8px;padding:14px 18px}.size strong{display:block;font:700 26px/1.1 Raj,sans-serif;color:var(--y);margin-bottom:6px}.buy{display:grid;gap:12px;margin-top:12px}.buy a{display:block;padding:14px 18px;border-radius:8px;background:var(--y);color:var(--k);text-decoration:none}.buy a:hover{background:#fff}.buy strong{display:block;font-size:18px}.buy+p{margin-top:12px;font-size:14px;color:#c3bca5}
 /* passos */
 ol{list-style:none;margin:36px 0 0;padding:0;counter-reset:n;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
 li{counter-increment:n}ol li::before{content:counter(n);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--k);color:var(--y);font:700 28px Raj,sans-serif;margin-bottom:14px}
@@ -128,11 +128,12 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
       <div class="model">ESP32-2432S028R</div>
       <p>É a placa amarela conhecida como “Cheap Yellow Display”. Confira esse código no anúncio e no verso dela. Placas parecidas, de outro tamanho ou com outro código, não funcionam com o MAG.</p>
       <h3 id="comprar">Onde comprar</h3>
+      <p class="size"><strong>Escolha a tela de 2,8 polegadas</strong>O anúncio vende a placa em mais de um tamanho. O MAG só funciona na de 2,8" (320 × 240), modelo ESP32-2432S028R.</p>
       <div class="buy">
         <a href="https://s.shopee.com.br/9ARHFiWYSf" rel="sponsored noopener" target="_blank"><strong>Já está no Brasil, na Shopee</strong>Chega mais rápido, custa mais</a>
         <a href="https://s.shopee.com.br/4VfRhHttf3" rel="sponsored noopener" target="_blank"><strong>Importada, na Shopee</strong>Mais barata, demora mais para chegar</a>
       </div>
-      <p>Links de afiliado: se você comprar por eles, o autor do MAG pode receber uma comissão. Confira o código da placa no anúncio antes de comprar.</p>
+      <p>Links de afiliado: se você comprar por eles, o autor do MAG pode receber uma comissão.</p>
       <h3>Existem duas telas</h3>
       <p>A mesma placa é vendida com o controlador de tela ILI9341 ou ST7789. O MAG traz o firmware das duas. Se a tela ficar branca depois de instalar, escolha a outra opção no programa e grave de novo.</p>
       <h3>Que cabo usar</h3>
