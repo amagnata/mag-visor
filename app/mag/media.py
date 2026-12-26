@@ -1,6 +1,7 @@
 """Moving pictures: video files, GIFs and the PC's own screen."""
 import collections
 from pathlib import Path
+import sys
 import threading
 import time
 
@@ -118,11 +119,38 @@ class Player:
         return image.crop(crop) if crop else image
 
 
-class ScreenMirror:
-    """Copies a monitor, or a part of it around the pointer."""
+def pointer():
+    """Position of the mouse on the desktop, or None where it cannot be read."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    point = wintypes.POINT()
+    return (point.x, point.y) if ctypes.windll.user32.GetCursorPos(ctypes.byref(point)) else None
 
-    def __init__(self, size, monitor=1, fit="contain", rate=30):
-        self.size, self.monitor, self.fit = size, monitor, fit
+
+def zoomed_area(screen, size, zoom, mouse, centre):
+    """Part of the monitor to copy when zoomed in, and its new centre.
+
+    The area only moves when the mouse leaves its middle half, so small movements keep the picture still.
+    """
+    scale = min(screen["width"] / size[0], screen["height"] / size[1]) / zoom
+    w, h = max(8, round(size[0] * scale)), max(8, round(size[1] * scale))
+    left, top = screen["left"], screen["top"]
+    x, y = centre or (left + screen["width"] / 2, top + screen["height"] / 2)
+    if mouse and left <= mouse[0] < left + screen["width"] and top <= mouse[1] < top + screen["height"]:
+        x += max(0, mouse[0] - x - w / 4) + min(0, mouse[0] - x + w / 4)
+        y += max(0, mouse[1] - y - h / 4) + min(0, mouse[1] - y + h / 4)
+    x = min(max(x, left + w / 2), left + screen["width"] - w / 2)
+    y = min(max(y, top + h / 2), top + screen["height"] - h / 2)
+    return dict(left=round(x - w / 2), top=round(y - h / 2), width=w, height=h), (x, y)
+
+
+class ScreenMirror:
+    """Copies a monitor, or a part of it around the pointer. An unchanged screen keeps the same picture object."""
+
+    def __init__(self, size, monitor=1, fit="contain", rate=30, zoom=1):
+        self.size, self.monitor, self.fit, self.zoom = size, monitor, fit, max(1, zoom)
         self.error, self.alpha = "", False
         self._shown, self._closed, self._period = None, False, 1 / rate
         threading.Thread(target=self._capture, daemon=True, name="espelho").start()
@@ -137,20 +165,27 @@ class ScreenMirror:
         import mss
         try:
             with mss.mss() as grabber:
+                centre = None
                 while not self._closed:
                     started = time.perf_counter()
                     monitors = grabber.monitors
-                    shot = grabber.grab(monitors[self.monitor if self.monitor < len(monitors) else 1])
+                    area, fit = monitors[self.monitor if self.monitor < len(monitors) else 1], self.fit
+                    if self.zoom > 1:
+                        area, centre = zoomed_area(area, self.size, self.zoom, pointer(), centre)
+                        fit = "stretch"  # The area already has the shape of the display.
+                    shot = grabber.grab(area)
                     image = Image.frombuffer("RGB", shot.size, shot.bgra, "raw", "BGRX")
-                    size, crop = fit_box(*shot.size, *self.size, self.fit)
+                    size, crop = fit_box(*shot.size, *self.size, fit)
                     image = image.resize(size, Image.Resampling.BOX, reducing_gap=1.0)
-                    self._shown = image.crop(crop) if crop else image
+                    image = image.crop(crop) if crop else image
+                    if self._shown is None or image.size != self._shown.size or image.tobytes() != self._shown.tobytes():
+                        self._shown = image
                     time.sleep(max(0.001, self._period - (time.perf_counter() - started)))
         except Exception as error:  # Capture errors differ on each system.
             self.error = f"Não consegui copiar a tela: {error}"
 
 
-def make_clip(path, size, fit, fps, capacity, progress=lambda part: None, start=0.0, seconds=None):
+def make_clip(path, size, fit, fps, capacity, progress=lambda part: None, start=0.0, seconds=None, adjust=lambda image: image):
     """Encodes a file into JPEG frames that fit in the board. Returns (frames, seconds kept)."""
     from .link import MAX_JPEG, encode_jpeg
     wanted = []
@@ -187,7 +222,7 @@ def make_clip(path, size, fit, fps, capacity, progress=lambda part: None, start=
     target = min(MAX_JPEG - 500, capacity / len(wanted) - 4)
     frames, quality, room = [], 70, capacity
     for index, image in enumerate(wanted):
-        data, quality = encode_jpeg(image, min(target, room - 4), quality)
+        data, quality = encode_jpeg(adjust(image), min(target, room - 4), quality)
         if len(data) + 2 > room or len(data) > MAX_JPEG:
             break
         room -= len(data) + 2

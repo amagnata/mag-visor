@@ -31,6 +31,9 @@ def main():
     if "--autoteste" in sys.argv[:-1]:
         from .selftest import run
         return run(sys.argv[sys.argv.index("--autoteste") + 1])
+    if "--testar-placa" in sys.argv[:-1]:
+        from .diagnosis import measure
+        return measure(sys.argv[sys.argv.index("--testar-placa") + 1])
     app = QApplication(sys.argv)
     app.setApplicationName("MAG")
     app.setQuitOnLastWindowClosed(False)
@@ -52,7 +55,8 @@ def main():
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
     settings = Settings()
-    if settings["first_run"]:
+    # The installed copy also takes the place of a loose one that started with Windows.
+    if settings["first_run"] or system.installed():
         system.set_startup(settings["start_with_windows"])
     engine = Engine(settings, ROOT / "sensores" / "MagSensores.exe")
     engine.begin()

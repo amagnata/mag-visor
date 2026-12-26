@@ -9,9 +9,11 @@
 #include "panel.h"
 #ifdef FAKE_DISPLAY
 #include "emulated_serial.h"
+#else
+#include "line.h"
 #endif
 
-constexpr uint8_t kVersion = 1;
+constexpr uint8_t kVersion = 3;
 constexpr uint32_t kBootBaud = 921600;
 constexpr size_t kSlotSize = 12288;
 constexpr int kSlots = 4;
@@ -66,30 +68,27 @@ bool hostSeen;
 void reply(char status, uint8_t seq, const void* data = nullptr, uint8_t size = 0) {
   uint8_t head[4] = {0xA7, static_cast<uint8_t>(status), seq, size};
   xSemaphoreTake(txLock, portMAX_DELAY);
-  Serial.write(head, sizeof(head));
-  if (size) Serial.write(static_cast<const uint8_t*>(data), size);
+  line.write(head, sizeof(head));
+  if (size) line.write(static_cast<const uint8_t*>(data), size);
   xSemaphoreGive(txLock);
 }
 
 // ---------------------------------------------------------------- receiving
 
 bool readExact(uint8_t* output, size_t size) {
-  return Serial.readBytes(output, size) == size;
+  return line.readBytes(output, size) == size;
 }
 
 void receiver(void*) {
   // Starting the port here keeps its interrupt on core 0, away from the decoder.
-  Serial.setRxBufferSize(16384);
-  Serial.begin(kBootBaud);
-  Serial.setRxFIFOFull(64);
-  Serial.setTimeout(60);
+  line.begin(kBootBaud);
   uint8_t* slot = nullptr;
   for (;;) {
     if (!slot) xQueueReceive(freeSlots, &slot, portMAX_DELAY);
     uint8_t byte;
-    if (!Serial.available() && currentBaud != kBootBaud && millis() - lastPacketAt > 3000) {
+    if (!line.available() && currentBaud != kBootBaud && millis() - lastPacketAt > 3000) {
       currentBaud = kBootBaud;
-      Serial.updateBaudRate(kBootBaud);
+      line.updateBaudRate(kBootBaud);
       lastPacketAt = millis();
     }
     if (!readExact(&byte, 1) || byte != 0xA7) continue;
@@ -122,8 +121,14 @@ bool drawJpeg(uint8_t* data, size_t size) {
   int64_t started = esp_timer_get_time();
   if (!jpeg->open(data, size) || jpeg->width != panel.width() || jpeg->height != panel.height()) return false;
   panel.takeWaitMicros();
-  panel.window(0, 0, panel.width(), panel.height());
-  bool ok = jpeg->decode([] { return panel.band(); }, [](int pixels) { panel.push(pixels); });
+  // The window opens with the first pixels, so decoding starts while the previous picture is still being sent.
+  static bool opened;
+  opened = false;
+  bool ok = jpeg->decode([] { return panel.band(); }, [](int pixels) {
+    if (!opened) panel.window(0, 0, panel.width(), panel.height());
+    opened = true;
+    panel.push(pixels);
+  });
   frameMicros = esp_timer_get_time() - started;
   decodeMicros = frameMicros - panel.takeWaitMicros();
   if (ok) framesShown++;
@@ -318,10 +323,10 @@ void handle(const Packet& packet) {
       memcpy(&baud, data, 4);
       if (baud < 115200 || baud > 3000000) { ok = false; break; }
       reply('K', packet.seq);
-      Serial.flush();
+      line.flush();
       currentBaud = baud;
       lastPacketAt = millis();
-      Serial.updateBaudRate(baud);
+      line.updateBaudRate(baud);
       return;
     }
     case 'B':

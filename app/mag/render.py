@@ -26,6 +26,7 @@ KINDS = {
 STYLES = {"card": "Número", "bar": "Barra", "ring": "Anel", "gauge": "Ponteiro", "graph": "Gráfico", "blocks": "Blocos"}
 FITS = {"fill": "Preencher", "contain": "Inteiro", "stretch": "Esticar"}
 BACKGROUNDS = {"color": "Cor", "gradient": "Degradê", "image": "Imagem", "video": "Vídeo ou GIF", "screen": "Espelhar monitor"}
+ZOOMS = {1: "Tela inteira", 2: "2x, seguindo o mouse", 3: "3x, seguindo o mouse", 4: "4x, seguindo o mouse", 6: "6x, seguindo o mouse"}
 SMOOTH = 3
 
 
@@ -38,7 +39,7 @@ def item(kind, x, y, w, h, **values):
 
 
 def layout(items=(), w=320, h=240, **background):
-    base = dict(type="color", color="#0a0f1c", color2="#16264a", paths=[], fit="fill", dim=0, monitor=1)
+    base = dict(type="color", color="#0a0f1c", color2="#16264a", paths=[], fit="fill", dim=0, monitor=1, zoom=1)
     base.update(background)
     return {"w": w, "h": h, "bg": base, "items": list(items)}
 
@@ -160,9 +161,9 @@ class Renderer:
             used.add(key)
             moving = self._player(key, lambda: Player(bg["paths"], self.size, bg["fit"])).frame(now)
         elif bg["type"] == "screen":
-            key = ("bg", "screen", bg["monitor"], bg["fit"])
+            key = ("bg", "screen", bg["monitor"], bg["fit"], bg["zoom"])
             used.add(key)
-            moving = self._player(key, lambda: ScreenMirror(self.size, bg["monitor"], bg["fit"])).frame(now)
+            moving = self._player(key, lambda: ScreenMirror(self.size, bg["monitor"], bg["fit"], zoom=bg["zoom"])).frame(now)
         self.warning = False
         for index, it in enumerate(self.layout["items"]):
             box = it["x"], it["y"]

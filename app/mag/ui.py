@@ -14,12 +14,14 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QTextBrowser, QTimeEdit, QVBoxLayout, QWidget)
 
 from . import VERSION, flasher, system
-from .link import candidate_ports
+from .diagnosis import color_bars, report
+from .link import LATEST_FIRMWARE, candidate_ports
 from .media import make_clip
 from .presets import ready
-from .render import BACKGROUNDS, FITS, FONTS, KINDS, STYLES, Renderer, adapted, item, layout
+from .render import BACKGROUNDS, FITS, FONTS, KINDS, STYLES, ZOOMS, Renderer, adapted, item, layout
 from .sensors import CATALOG, describe
 from .settings import FOLDER, export_layout, import_layout
+from .update import UpdateError, Updater
 
 ROOT = Path(__file__).resolve().parent.parent
 VIDEO_FILES = "Vídeos e GIFs (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.m4v *.mpg *.mpeg *.flv *.gif *.webp *.apng)"
@@ -232,6 +234,7 @@ class Page(QWidget):
         super().__init__()
         self.setObjectName("page")
         self.window_, self.engine, self.settings = window, window.engine, window.settings
+        self.switches = {}
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(24, 18, 24, 18)
         self.column.setSpacing(10)
@@ -256,6 +259,7 @@ class Page(QWidget):
         box.setChecked(self.settings[key])
         store = self.keep(key)
         box.toggled.connect(lambda value: (store(value), after and after(value)))
+        self.switches[key] = box
         return box
 
     def shown(self):
@@ -709,6 +713,7 @@ class EditorPage(Page):
             add("", row(button("Escolher...", self.choose_background)))
         if bg["type"] == "screen":
             add("Monitor", number(1, 8, bg["monitor"], self.change(bg, "monitor")))
+            add("Aproximar", choice(ZOOMS, bg["zoom"], self.change(bg, "zoom")))
         if bg["type"] in ("image", "video", "screen"):
             add("Encaixe", choice(FITS, bg["fit"], self.change(bg, "fit")))
             add("Escurecer", number(0, 90, bg["dim"], self.change(bg, "dim"), " %"))
@@ -769,8 +774,10 @@ class VideoPage(Page):
         self.clip_note = label("O clipe fica na memória da placa e pode tocar com o programa fechado ou o PC desligado, "
                                "se o USB continuar com energia. Cabem de 10 a 20 segundos.", "hint")
         self.clip_button = button("Gravar clipe na placa...", self.clip)
-        self.add(group("Clipe gravado na placa", self.clip_note, row(self.clip_button, button("Espelhar o monitor", self.mirror)),
-                       self.clip_progress))
+        self.add(group("Clipe gravado na placa", self.clip_note, row(self.clip_button), self.clip_progress))
+        self.zoom = choice(ZOOMS, 1, self.set_zoom)
+        self.add(group("Espelho do monitor", row(button("Espelhar o monitor", self.mirror), label("Aproximar", wrap=False), self.zoom),
+                       label("Na tela inteira, os textos ficam pequenos demais para ler. Aproxime para acompanhar o que está perto do mouse.", "hint")))
         self.column.addStretch()
 
     def target(self):
@@ -815,6 +822,12 @@ class VideoPage(Page):
         self.keep("active")(name)
         self.window_.notice("O visor agora mostra uma cópia do seu monitor.")
 
+    def set_zoom(self, value):
+        name = "Espelho do monitor"
+        self.settings.layouts.setdefault(name, ready()[name])
+        self.settings.layouts[name]["bg"]["zoom"] = value
+        self.mirror()
+
     def shown(self):
         source = self.settings.layouts[self.target()]
         self.files.clear()
@@ -857,7 +870,7 @@ class VideoPage(Page):
         def work():
             try:
                 show = lambda part: call(lambda: self.clip_progress.setValue(int(part * 30)))
-                frames, seconds = make_clip(path, size, "fill", 30, capacity, show, start)
+                frames, seconds = make_clip(path, size, "fill", 30, capacity, show, start, adjust=self.engine.adjust)
             except Exception as error:  # Any broken video ends here.
                 finished(None, error)
                 return
@@ -986,8 +999,13 @@ class DisplayPage(Page):
         self.status = label("")
         self.port = QComboBox()
         self.port.activated.connect(lambda *_: self.keep("port")(self.port.currentData()))
-        self.add(group("Conexão", self.status, row(label("Porta", wrap=False), self.port, button("Atualizar lista", self.shown)),
-                       self.check("invert", "Corrigir cores invertidas (negativo)")))
+        self.add(group("Conexão", self.status, row(label("Porta", wrap=False), self.port, button("Atualizar lista", self.shown),
+                                                    button("Copiar diagnóstico", self.diagnose, tip="Copia os números da conexão e dos sensores para você colar numa mensagem."))))
+        slider = lambda key, low, high: number(low, high, self.settings[key], self.keep(key), " %")
+        self.dark = slider("dark_tones", 60, 220)
+        self.add(group("Cores", row(button("Testar as cores", self.check_colors), self.check("invert", "Corrigir negativo"),
+                                    self.check("swap_colors", "Trocar vermelho e azul")),
+                       row(label("Escurecer tons escuros", wrap=False), self.dark, label("Saturação", wrap=False), slider("saturation", 0, 200))))
         self.controller = choice({"": "Automática", "ili9341": "ILI9341 (mais comum)", "st7789": "ST7789"}, "", lambda value: None)
         self.progress = QProgressBar()
         self.progress.hide()
@@ -1014,8 +1032,39 @@ class DisplayPage(Page):
         text = link.status
         if link.state == "connected" and link.info:
             text += f"\nFirmware {link.info['version']}, tela {(link.info['driver'] or '?').upper()}, USB a {link.baud // 1000} mil bits por segundo"
+            if (link.info["version"] or 0) < LATEST_FIRMWARE:
+                text += "\nHá um firmware mais novo, e o vídeo a 30 quadros depende dele. Clique em Instalar o firmware na placa."
         if not self.busy:
             self.status.setText(text)
+
+    def check_colors(self):
+        self.engine.pattern = color_bars((240, 320) if self.engine.portrait() else (320, 240))
+        box = QMessageBox(self)
+        box.setWindowTitle("Testar as cores")
+        box.setText("O visor está mostrando faixas com o nome da cor escrito em cada uma. Elas batem com o nome?")
+        box.setInformativeText("A última faixa vai do preto ao branco e deve começar bem escura.")
+        fine = box.addButton("Estão certas", QMessageBox.AcceptRole)
+        swapped = box.addButton("Vermelho e azul trocados", QMessageBox.ActionRole)
+        negative = box.addButton("Parece um negativo", QMessageBox.ActionRole)
+        washed = box.addButton("Claras demais", QMessageBox.ActionRole)
+        try:
+            while True:
+                box.exec()
+                clicked = box.clickedButton()
+                if clicked is swapped:
+                    self.switches["swap_colors"].toggle()
+                elif clicked is negative:
+                    self.switches["invert"].toggle()
+                elif clicked is washed:
+                    self.dark.setValue(self.dark.value() + 20)
+                else:
+                    break
+        finally:
+            self.engine.pattern = None
+
+    def diagnose(self):
+        QApplication.clipboard().setText(report(self.engine))
+        self.window_.notice("Diagnóstico copiado. Cole numa mensagem.")
 
     def open_backups(self):
         flasher.BACKUPS.mkdir(parents=True, exist_ok=True)
@@ -1098,7 +1147,17 @@ class HelpPage(Page):
         except OSError:
             text.setPlainText("O guia não foi encontrado.")
         self.add(text)
-        self.add(label(f"MAG {VERSION}", "hint"))
+        self.update_status = label("", "hint")
+        self.update_button = button("Atualizar agora", window.install_update, True)
+        self.add(group("Atualização", self.update_status, row(
+            self.update_button, button("Procurar atualização", lambda: window.updater.check_now()),
+            self.check("auto_update", "Procurar e baixar sozinho"))))
+        self.tick()
+
+    def tick(self):
+        updater = self.window_.updater
+        self.update_status.setText(updater.status)
+        self.update_button.setVisible(updater.file is not None)
 
 
 class Window(QMainWindow):
@@ -1107,6 +1166,7 @@ class Window(QMainWindow):
         self.engine, self.settings = engine, engine.settings
         self.bridge = Bridge()
         self.frames = {}
+        self.updater = Updater(self.settings, lambda found: self.bridge.call.emit(lambda: self.update_ready(found)))
         self.setWindowTitle("MAG")
         self.setWindowIcon(QIcon(str(ROOT / "mag.ico")))
         self.resize(1120, 800)
@@ -1151,6 +1211,9 @@ class Window(QMainWindow):
         self.tray.activated.connect(lambda why: self.open_window() if why != QSystemTrayIcon.Context else None)
         self.fill_tray()
         self.tray.show()
+        self.updater.start()
+        self.firmware_timer = QTimer(self, interval=5000, timeout=lambda: (self.check_firmware(), self.check_cpu()))
+        self.firmware_timer.start()
         self.go("layouts")
         if self.settings.problem:
             QTimer.singleShot(500, lambda: self.notice(self.settings.problem))
@@ -1221,6 +1284,38 @@ class Window(QMainWindow):
     def notice(self, text):
         self.tray.showMessage("MAG", text, self.windowIcon(), 6000)
 
+    def update_ready(self, found):
+        self.notice(f"A versão {found['version']} do MAG já foi baixada. Clique com o botão direito no ícone e escolha Atualizar.")
+
+    def install_update(self):
+        if self.pages["display"].busy:
+            self.notice("Espere a gravação do firmware terminar.")
+            return
+        self.save()
+        try:
+            self.updater.install()
+        except UpdateError as error:
+            self.notice(f"Não consegui atualizar: {error}.")
+
+    def check_firmware(self):
+        """Says once that the board can be updated. Writing to it is always the person's choice."""
+        info = self.engine.link.info
+        if self.engine.link.state != "connected" or not info or info["version"] >= LATEST_FIRMWARE:
+            return
+        if self.settings["firmware_notice"] < LATEST_FIRMWARE:
+            self.settings["firmware_notice"] = LATEST_FIRMWARE
+            self.save_soon()
+            self.notice("Há um firmware mais novo para a placa, e o vídeo depende dele. Abra Visor e clique em Instalar o firmware na placa.")
+
+    def check_cpu(self):
+        """Explains once why a layout shows dashes in place of the CPU temperature."""
+        sensors, layout_ = self.engine.sensors, self.engine.settings.layouts.get(self.engine.showing)
+        wanted = layout_ and any(it["kind"] == "metric" and it["sensor"] == "cpu.temp" for it in layout_["items"])
+        if wanted and sensors.raw and "cpu.temp" not in sensors.values and not self.settings["cpu_notice"]:
+            self.settings["cpu_notice"] = True
+            self.save_soon()
+            self.notice(sensors.status)
+
     def open_window(self):
         self.showNormal()
         self.raise_()
@@ -1230,6 +1325,8 @@ class Window(QMainWindow):
         menu = self.tray_menu
         menu.clear()
         menu.addAction("Abrir o MAG", self.open_window)
+        if self.updater.file:
+            menu.addAction(f"Atualizar para a versão {self.updater.found['version']}", self.install_update)
         choices = menu.addMenu("Layout")
         for name in self.settings.layouts:
             action = QAction(name, choices, checkable=True, checked=name == self.settings["active"])

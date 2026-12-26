@@ -5,10 +5,7 @@
 #include <soc/uart_reg.h>
 
 struct EmulatedSerial {
-  void setRxBufferSize(size_t) {}
   void begin(uint32_t baud) { Serial.begin(baud); uart_driver_delete(UART_NUM_0); }
-  void setRxFIFOFull(int) {}
-  void setTimeout(uint32_t ms) { timeout = ms; }
   void updateBaudRate(uint32_t) {}
   void flush() {}
   int available() { return REG_READ(UART_STATUS_REG(0)) & 0xff; }
@@ -35,5 +32,4 @@ struct EmulatedSerial {
     }
   }
   uint32_t timeout = 60;
-} emulatedSerial;
-#define Serial emulatedSerial
+} line;

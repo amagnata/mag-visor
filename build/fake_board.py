@@ -2,18 +2,20 @@
 
 Used to check the pace of the PC side. Not a measurement of the real board.
 """
-import io, queue, socket, struct, sys, threading, time, zlib
+import io, queue, random, select, socket, struct, sys, threading, time, zlib
 from PIL import Image
 
 LINE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.95  # share of the nominal serial rate
-DRAW = 0.0320
+SHARED_LOCK = "trava" in sys.argv  # Firmware 1 and 2: a waiting read holds back the answers.
+LOSS = 0.02 if "perda" in sys.argv else 0  # Share of packets that vanish.
+DRAW = float(sys.argv[3]) / 1000 if len(sys.argv) > 3 else 0.0320  # seconds per picture
 
 
 def main(port):
     server = socket.create_server(("127.0.0.1", port))
     while True:
         client, _ = server.accept()
-        client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 65536)  # A small one stalls on TCP window probes, unlike a serial line.
         client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         try:
             serve(client)
@@ -25,7 +27,12 @@ def serve(client):
     state = dict(baud=921600, frames=0, free=time.perf_counter(), sizes=[], rotation=1)
     slots, jobs, began = threading.Semaphore(4), queue.Queue(), time.perf_counter()
 
+    lock = threading.Lock()
+
     def reply(status, seq, data=b""):
+        if SHARED_LOCK:
+            with lock:
+                pass
         client.sendall(struct.pack("<BcBB", 0xA7, status, seq, len(data)) + data)
 
     def draw():
@@ -34,7 +41,7 @@ def serve(client):
             if kind == b"H":
                 reply(b"I", seq, struct.pack("<4sBBBBHI16s", b"MAG3", 1, 1, state["rotation"], 3, 12288, 3010560, bytes(16)))
             elif kind == b"?":
-                reply(b"I", seq, struct.pack("<7IB", int((time.perf_counter() - began) * 1000), state["frames"], 20000, 32000, 0, 170000, 0, 0))
+                reply(b"I", seq, struct.pack("<7IB", int((time.perf_counter() - began) * 1000), state["frames"], 20000, int(DRAW * 1e6), 0, 170000, 0, 0))
             elif kind == b"J":
                 Image.open(io.BytesIO(data)).verify()
                 time.sleep(DRAW)
@@ -67,6 +74,10 @@ def serve(client):
         return data
 
     while True:
+        with lock:
+            ready = select.select([client], [], [], 0.06)[0]
+        if not ready:
+            continue
         if take(1) != b"\xa7" or take(1) != b"\x5a":
             continue
         slots.acquire()
@@ -74,6 +85,9 @@ def serve(client):
         kind, seq, size = struct.unpack("<cBH", head)
         data = take(size)
         assert zlib.crc32(head + data) == struct.unpack("<I", take(4))[0]
+        if kind == b"J" and random.random() < LOSS:
+            slots.release()
+            continue
         jobs.put((kind, seq, data))
         if len(state["sizes"]) >= 90:
             print("bytes por quadro", sum(state["sizes"]) // len(state["sizes"]), flush=True)

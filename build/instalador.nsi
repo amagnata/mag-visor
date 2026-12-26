@@ -3,16 +3,17 @@ Unicode true
 !include x64.nsh
 !include WinVer.nsh
 !include LogicLib.nsh
+!include Sections.nsh
 Name "MAG"
 OutFile "${SAIDA}"
 InstallDir "$PROGRAMFILES64\MAG"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
-VIProductVersion "2.0.1.0"
+VIProductVersion "2.0.3.0"
 VIAddVersionKey /LANG=1046 ProductName "MAG"
 VIAddVersionKey /LANG=1046 FileDescription "Instalador do MAG"
-VIAddVersionKey /LANG=1046 FileVersion "2.0.1"
+VIAddVersionKey /LANG=1046 FileVersion "2.0.3"
 VIAddVersionKey /LANG=1046 LegalCopyright ""
 !define MUI_ICON "${FONTE}\app\mag.ico"
 !define MUI_UNICON "${FONTE}\app\mag.ico"
@@ -59,15 +60,6 @@ Function Abrir
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\MAG.exe"'
 FunctionEnd
 
-Function .onInit
-  SetRegView 64
-  ${IfNot} ${RunningX64}
-  ${OrIfNot} ${AtLeastWin10}
-    MessageBox MB_ICONSTOP "O MAG precisa do Windows 10 ou 11 de 64 bits."
-    Abort
-  ${EndIf}
-FunctionEnd
-
 Section "Programa MAG" S_MAG
   SectionIn RO
   !insertmacro PARAR
@@ -78,7 +70,7 @@ Section "Programa MAG" S_MAG
   SetShellVarContext all
   CreateShortcut "$SMPROGRAMS\MAG.lnk" "$INSTDIR\MAG.exe"
   WriteRegStr HKLM "${DESINSTALAR}" "DisplayName" "MAG"
-  WriteRegStr HKLM "${DESINSTALAR}" "DisplayVersion" "2.0.1"
+  WriteRegStr HKLM "${DESINSTALAR}" "DisplayVersion" "2.0.3"
   WriteRegStr HKLM "${DESINSTALAR}" "DisplayIcon" "$INSTDIR\MAG.exe"
   WriteRegStr HKLM "${DESINSTALAR}" "UninstallString" '"$INSTDIR\desinstalar.exe"'
   WriteRegStr HKLM "${DESINSTALAR}" "InstallLocation" "$INSTDIR"
@@ -115,6 +107,33 @@ Section "Temperatura da CPU e da placa-mãe" S_TEMP
   ${EndIf}
   SetOutPath "$INSTDIR"
 SectionEnd
+
+Function .onInit
+  SetRegView 64
+  ${IfNot} ${RunningX64}
+  ${OrIfNot} ${AtLeastWin10}
+    MessageBox MB_ICONSTOP "O MAG precisa do Windows 10 ou 11 de 64 bits."
+    Abort
+  ${EndIf}
+  ; An update started by the program keeps the choices of the first installation.
+  ${If} ${Silent}
+    nsExec::Exec 'schtasks /Query /TN "MAG Sensores"'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro UnselectSection ${S_TEMP}
+    ${EndIf}
+    SetShellVarContext all
+    ${IfNot} ${FileExists} "$DESKTOP\MAG.lnk"
+      !insertmacro UnselectSection ${S_ATALHO}
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} ${Silent}
+    Call Abrir
+  ${EndIf}
+FunctionEnd
 
 LangString D_MAG 1046 "O programa, o firmware da placa e os layouts prontos."
 LangString D_ATALHO 1046 "Cria um ícone na área de trabalho."

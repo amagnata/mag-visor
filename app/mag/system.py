@@ -10,6 +10,11 @@ def program():
     return Path(os.environ.get("MAG_EXE") or sys.executable)
 
 
+def installed():
+    """True for the copy that the installer made, not for one that runs from a loose folder."""
+    return (program().parent / "desinstalar.exe").is_file()
+
+
 def set_startup(wanted):
     """Turns the automatic start on or off for this user. Returns a problem, or an empty text."""
     if sys.platform != "win32":

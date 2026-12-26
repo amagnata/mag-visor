@@ -85,7 +85,8 @@ class Sensors(threading.Thread):
                 elif "cpu.temp" in values:
                     self.status = f"{len(self.raw)} sensores lidos"
                 elif document.get("ready"):
-                    self.status = ("Sem temperatura da CPU: reinstale o MAG com a opção de temperaturas"
+                    self.status = ("Sem temperatura da CPU: ela precisa de um driver que só o MAG-Instalador.exe coloca. "
+                                    "Instale com a opção Temperatura da CPU e da placa-mãe marcada."
                                    if not self.full_access else "A CPU não informou a temperatura")
                 self.foreground = foreground_app()
                 rates = document.get("fps") or {}

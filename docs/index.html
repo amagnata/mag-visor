@@ -167,13 +167,13 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <h2>Como está o projeto</h2>
   <div class="two" style="margin-top:28px">
     <div><h3 style="margin:0">Já testado</h3><ul class="st">
-      <li>O programa abre no Windows</li><li>Layouts, preparo de vídeo, música e espelho do monitor</li><li>O Windows reconhece a placa pela USB</li><li>O firmware novo acende a tela na placa de verdade</li><li>30 quadros por segundo em uma placa simulada</li></ul></div>
+      <li>O programa abre no Windows</li><li>A temperatura da GPU aparece</li><li>Layouts, preparo de vídeo, música e espelho do monitor</li><li>O Windows reconhece a placa pela USB</li><li>A placa de verdade funciona com o firmware da tela ILI9341</li><li>30 quadros por segundo em uma placa simulada</li></ul></div>
     <div class="wait"><h3 style="margin:0">Falta resolver ou confirmar</h3><ul class="st">
-      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>Vídeo a 30 quadros por segundo: na placa de verdade, ficou entre 16 e 25</li><li>A leitura das temperaturas, corrigida depois de falhar no primeiro teste</li><li>As duas versões da tela, ILI9341 e ST7789</li></ul></div>
+      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>Vídeo a 30 quadros por segundo na placa de verdade</li><li>A temperatura da CPU, que depende do driver opcional</li><li>O instalador em um Windows de verdade</li><li>A versão da tela com ST7789</li></ul></div>
   </div>
   <div id="video" style="margin-top:40px">
     <h3>O vídeo tem limite</h3>
-    <p style="margin-top:8px">O visor é pequeno, com 320 × 240 pontos, e recebe a imagem comprimida pelo cabo USB. Por isso, o vídeo não fica com a qualidade nem com a fluidez de um monitor. No teste com a placa de verdade, a versão 2.0.2 mostrou 16 quadros por segundo com vídeo em tela cheia e 25 com os dados do PC por cima. A meta é 30, e o trabalho continua.</p>
+    <p style="margin-top:8px">O visor é pequeno, com 320 × 240 pontos, e recebe a imagem comprimida pelo cabo USB. Por isso, o vídeo não fica com a qualidade nem com a fluidez de um monitor. No teste com a placa de verdade, a versão 2.0.2 mostrou 16 quadros por segundo com vídeo em tela cheia e 25 com os dados do PC por cima. A causa foi um defeito no firmware, corrigido na 2.0.3. Em simulação, ela chega a 30, mas falta medir na placa.</p>
   </div>
   <p style="margin-top:28px">Testou aí? <a href="https://github.com/amagnata/mag-visor/issues">Conte o resultado no GitHub</a>, dizendo qual tela veio na sua placa.</p>
 </section>
@@ -184,7 +184,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
     <details><summary>O Windows avisou que o programa é desconhecido. É normal?</summary><p>Sim. O instalador ainda não tem assinatura digital, então o Windows pode mostrar esse aviso. Baixe só por este site ou pelo GitHub, onde o código está aberto e há um código de conferência (SHA-256) do arquivo.</p></details>
     <details><summary>Para que serve o driver PawnIO?</summary><p>Ele permite ler a temperatura da CPU e da placa-mãe. É opcional na instalação. Alguns jogos com antitrapaça podem reclamar dele, e dá para remover em Aplicativos do Windows.</p></details>
     <details><summary>Dá para voltar a placa como estava?</summary><p>Sim. Antes de gravar, o MAG salva um backup completo da placa. Em Visor, clique em “Voltar um backup” e escolha o arquivo.</p></details>
-    <details><summary>O MAG envia meus dados para algum lugar?</summary><p>Os dados do PC vão só para a placa, pela USB. O programa só usa a internet se você informar uma cidade para mostrar o clima, que vem do Open-Meteo.</p></details>
+    <details><summary>O MAG envia meus dados para algum lugar?</summary><p>Os dados do PC vão só para a placa, pela USB. O programa usa a internet só para duas coisas: procurar versão nova no GitHub e, se você informar uma cidade, buscar o clima no Open-Meteo.</p></details>
   </div>
 </section>
 </main>

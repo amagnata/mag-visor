@@ -15,12 +15,12 @@ OLD_FILE = FOLDER / "studio.json"
 MEDIA = FOLDER / "midia"
 
 DEFAULTS = dict(
-    port="", rotation=1, invert=True, brightness=100, fps=30, active="Painel",
+    port="", rotation=1, invert=True, swap_colors=False, dark_tones=100, saturation=100, brightness=100, fps=30, active="Painel",
     night=False, night_from="23:00", night_to="07:00", night_brightness=15,
     carousel=False, carousel_seconds=20, carousel_names=["Painel", "Anéis", "Relógio e clima"],
     game=False, game_layout="Jogo", music=False, music_layout="Música",
     alert=True, led="alert", idle="keep", idle_seconds=10,
-    city="", music_app="", start_with_windows=True, first_run=True, imported=False,
+    city="", music_app="", start_with_windows=True, first_run=True, imported=False, auto_update=True, firmware_notice=0, cpu_notice=False,
 )
 
 

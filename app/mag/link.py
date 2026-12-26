@@ -17,6 +17,8 @@ FAST_BAUDS = (2000000, 1500000)
 BAND = 16
 CLIP_MAGIC = 0x3347414D
 MAX_JPEG = 12000
+LIVE_QUALITY = 20  # Below this a picture turns into visible blocks, so the rate gives way instead.
+LATEST_FIRMWARE = 3
 REPLIES = b"KENIU"
 
 
@@ -44,15 +46,16 @@ def rgb565(image):
     return (((rgb[:, :, 0] & 248) << 8) | ((rgb[:, :, 1] & 252) << 3) | (rgb[:, :, 2] >> 3)).astype(">u2")
 
 
-def encode_jpeg(image, target, quality):
+def encode_jpeg(image, target, quality, floor=5):
     """JPEG near `target` bytes. Returns the data and the quality to start from next time."""
     for _ in range(4):
         buffer = io.BytesIO()
         image.save(buffer, "JPEG", quality=quality, subsampling=2, optimize=True)
         size = buffer.tell()
-        if size <= target or quality <= 5:
+        lowest = floor if size <= MAX_JPEG else 5
+        if size <= target or quality <= lowest:
             break
-        quality = max(5, min(quality - 1, int(quality * (target / size) ** 1.1)))
+        quality = max(lowest, min(quality - 1, int(quality * (target / size) ** 1.1)))
     following = min(92, quality + (3 if size < target * 0.7 else 1)) if size < target * 0.9 else quality
     return buffer.getvalue(), following
 
@@ -72,11 +75,13 @@ class Board:
         self.sequence = 0
         self.waiting = collections.OrderedDict()
         self.damaged = False
+        self.answered = 0.0
         self.info = None
         self.latest_stats = None
         self._stats_number = 0
         self._outbox = queue.Queue()
         self._write_error = None
+        self.line_rate = 0.0  # Bytes per second that the port really takes, measured on long writes.
         self._writer = threading.Thread(target=self._write_all, daemon=True, name="visor-envio")
         self._writer.start()
 
@@ -89,7 +94,12 @@ class Board:
         # Writing on its own thread lets the next picture be encoded during the transfer.
         while (data := self._outbox.get()) is not None:
             try:
+                started = time.perf_counter()
                 self.line.write(data)
+                spent = time.perf_counter() - started
+                if len(data) > 1500 and spent > 0:
+                    rate = len(data) / spent
+                    self.line_rate = self.line_rate * 0.9 + rate * 0.1 if self.line_rate else rate
             except (OSError, ValueError) as error:
                 self._write_error = error
                 return
@@ -127,7 +137,12 @@ class Board:
             elif sequence in self.waiting:
                 if status != "K":
                     self.damaged = True
+                # The board draws in order, so what was sent before a drawn picture and has no answer was lost on the way.
+                while status != "N" and next(iter(self.waiting)) != sequence:
+                    self.waiting.popitem(last=False)
+                    self.damaged = True
                 del self.waiting[sequence]
+                self.answered = time.monotonic()
 
     def request(self, kind, payload=b"", timeout=1.5, accept="KIU"):
         """Sends one command and waits for its answer."""
@@ -148,11 +163,14 @@ class Board:
         """Sends picture data without waiting for each answer. Returns the time spent blocked."""
         started = time.perf_counter()
         self._settle(self._replies(False))
-        limit = time.monotonic() + 2
+        begun = time.monotonic()
         while len(self.waiting) >= window:
             self._settle(self._replies(True))
-            if time.monotonic() > limit:
-                raise LinkError("A placa parou de responder.")
+            silent = time.monotonic() - max(begun, self.answered)
+            if silent > 0.5:
+                # Everything in flight was lost. A board that is really gone fails the statistics check instead.
+                self.waiting.clear()
+                self.damaged = True
         blocked = time.perf_counter() - started
         self.waiting[self._send(kind, payload)] = len(payload)
         return blocked
@@ -235,6 +253,7 @@ class ScreenLink(threading.Thread):
         self.progress = None
         self.settings = {}
         self.fps_limit = 30
+        self.sending = {}
         self._picture = None
         self._fresh = threading.Event()
         self._jobs = queue.Queue()
@@ -344,16 +363,18 @@ class ScreenLink(threading.Thread):
             applied["_save"] = 0
 
     def _serve(self, board):
-        applied, shown, shown_picture = {}, None, None
-        room = self.baud / 10
-        share = 0.86
-        quality, last_change, blurry = 50, 0.0, False
-        heavy = 0
+        # `shown` is the last picture sent. Bands that are not `exact` still carry JPEG losses.
+        applied, shown, shown_picture, exact = {}, None, None, None
+        share, calm = 0.9, 0
+        quality, last_jpeg, credit, heavy = 50, 0.0, 0.0, 0
+        updates = jpegs = blocks = 0
         next_stats = time.monotonic() + 1
         base, answered = None, time.monotonic()
-        blocked_time = calm_since = 0.0
+        self.sending = {}
         while not self._quit.is_set() and self.enabled:
-            self._fresh.wait(0.1)
+            period = 1 / max(1, self.fps_limit)
+            unfinished = shown is not None and not exact.all()
+            self._fresh.wait(period if unfinished else 0.1)
             self._fresh.clear()
             board._settle(board._replies(False))
             try:
@@ -383,7 +404,10 @@ class ScreenLink(threading.Thread):
             if stats:
                 if base:
                     span = (stats["millis"] - base["millis"]) / 1000
-                    self.real_fps = (stats["frames"] - base["frames"]) / span if span > 0 else 0
+                    self.real_fps = (stats["frames"] - base["frames"] + updates) / span if span > 0 else 0
+                    if jpegs > 5:
+                        share, calm = self._share(share, calm, stats["frame"], blocks / jpegs)
+                updates = jpegs = blocks = 0
                 base = self.board_stats = stats
                 answered = now
             elif now - answered > 5:
@@ -399,40 +423,44 @@ class ScreenLink(threading.Thread):
             if image.size != size:
                 continue
             changed = picture is not shown_picture
-            if not changed and not (blurry and now - last_change > 0.4):
+            if not changed and (shown is None or exact.all()):
                 continue
-            refine = not changed
             shown_picture = picture
+            room = min(self.baud / 10, board.line_rate or self.baud)
+            target = min(MAX_JPEG, room * period * share)
             if changed:
-                last_change = now
-            target = min(MAX_JPEG, room / max(1, self.fps_limit) * share)
-            packets = None
-            if refine or not video:
                 pixels = rgb565(image)
-                packets = self._bands(pixels, shown)
-                cost = sum(len(p) + 14 for _, p in packets)
-                heavy = heavy + 1 if cost > target else 0
-                # A single big change is sent whole; repeated ones become JPEG to keep the pace.
-                if not refine and heavy > 2:
-                    packets = None
-            if packets is None:
-                data, quality = encode_jpeg(image, target, quality)
-                blocked = board.stream(b"J", data)
-                shown, blurry = None, True
-                period = 1 / max(1, self.fps_limit)
-                # Waiting longer than the frame allows means the link is saturated.
-                if blocked > period * 0.25:
-                    blocked_time += 1
-                    if blocked_time >= 3:
-                        share, blocked_time, calm_since = max(0.35, share * 0.86), 0, now
-                else:
-                    blocked_time = max(0, blocked_time - 0.25)
-                    if now - calm_since > 5:
-                        share, calm_since = min(0.92, share * 1.01), now
-            else:
+                packets = self._bands(pixels, shown, target if video else None)
+                if packets is not None and not video:
+                    # A single big change is sent whole; repeated ones become JPEG to keep the pace.
+                    heavy = heavy + 1 if sum(len(p) + 14 for _, p in packets) > target else 0
+                    if heavy > 2:
+                        packets = None
+                if packets is None:
+                    data, quality = encode_jpeg(image, target, quality, LIVE_QUALITY)
+                    blocks += board.stream(b"J", data) > period * 0.25
+                    jpegs += 1
+                    shown, exact, credit, last_jpeg = pixels, np.zeros((size[1] + BAND - 1) // BAND, bool), 0.0, now
+                    self.sending = dict(quality=quality, bytes=len(data))
+                    continue
+                if shown is None:
+                    exact = np.ones((size[1] + BAND - 1) // BAND, bool)
                 for kind, payload in packets:
                     board.stream(kind, payload)
-                shown, blurry = pixels, False
+                    credit -= len(payload) + 14
+                shown = pixels
+                updates += bool(packets)
+                self.sending = dict(quality=100, bytes=sum(len(p) for _, p in packets))
+            credit = min(credit + target, MAX_JPEG)
+            # What stays still after a JPEG is replaced by exact pixels, within the same byte budget.
+            if now - last_jpeg > 0.4:
+                for index in np.flatnonzero(~exact):
+                    kind, payload = self._pack(shown, 0, int(index) * BAND, size[0], min((int(index) + 1) * BAND, size[1]))
+                    if len(payload) + 14 > credit:
+                        break
+                    board.stream(kind, payload)
+                    credit -= len(payload) + 14
+                    exact[index] = True
         try:
             board.drain()
             if self._quit.is_set():
@@ -440,11 +468,31 @@ class ScreenLink(threading.Thread):
         except OSError:
             pass
 
+    def _share(self, share, calm, draw_micros, blocked):
+        """Next share of the line for each picture, decided once a second.
+
+        Smaller pictures only help when the USB line is what holds the rate back, not when the board is still drawing.
+        """
+        possible = min(self.fps_limit, 1e6 / max(1, draw_micros))
+        if blocked > 0.25 and self.real_fps < 0.93 * possible:
+            return max(0.4, share * 0.85), 0
+        if calm >= 4:
+            return min(0.95, share * 1.02), 0
+        return share, calm + 1
+
     @staticmethod
-    def _bands(pixels, previous):
+    def _pack(pixels, left, top, right, bottom):
+        raw = pixels[top:bottom, left:right].tobytes()
+        packed = zlib.compress(raw, 6)
+        box = struct.pack("<4H", left, top, right - left, bottom - top)
+        return (b"Z", box + packed) if len(packed) < len(raw) else (b"R", box + raw)
+
+    @classmethod
+    def _bands(cls, pixels, previous, limit=None):
+        """Lossless packets with what changed, or None when they pass `limit` bytes."""
         height, width = pixels.shape
         difference = pixels != previous if previous is not None and previous.shape == pixels.shape else None
-        packets = []
+        packets, total = [], 0
         for y in range(0, height, BAND):
             top, bottom, left, right = y, min(y + BAND, height), 0, width
             if difference is not None:
@@ -453,10 +501,10 @@ class ScreenLink(threading.Thread):
                     continue
                 top, bottom = y + int(rows[0]), y + int(rows[-1]) + 1
                 left, right = int(columns.min()), int(columns.max()) + 1
-            raw = pixels[top:bottom, left:right].tobytes()
-            packed = zlib.compress(raw, 6)
-            box = struct.pack("<4H", left, top, right - left, bottom - top)
-            packets.append((b"Z", box + packed) if len(packed) < len(raw) else (b"R", box + raw))
+            packets.append(cls._pack(pixels, left, top, right, bottom))
+            total += len(packets[-1][1]) + 14
+            if limit and total > limit:
+                return None
         return packets
 
     # ------------------------------------------------------------------ clip

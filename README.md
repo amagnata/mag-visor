@@ -27,14 +27,17 @@ O projeto está **em teste**, e o instalador ainda não foi publicado.
 | Layouts, preparo de vídeo, música, espelho do monitor | Testado no Windows |
 | Windows reconhecendo a placa pela USB | Testado |
 | Firmware na placa de verdade | Acende a tela, mas a imagem saiu em blocos no primeiro teste. A correção está em teste |
-| Vídeo a 30 quadros por segundo | Ainda não. Na placa de verdade, a 2.0.2 fez 16 em tela cheia e 25 com dados por cima |
-| Leitura de temperaturas | Falhou no primeiro teste, foi corrigida e falta confirmar |
+| Vídeo a 30 quadros por segundo | A 2.0.2 fez 16 em tela cheia e 25 com dados por cima, por um defeito no firmware. A 2.0.3 corrige e faz 30 em simulação. Falta medir na placa |
+| Temperatura da GPU | Testada no Windows |
+| Temperatura da CPU | Falta confirmar, depende do driver opcional PawnIO |
+| Instalador | Falta confirmar em um Windows de verdade |
+| Tela ST7789 | Falta confirmar. A placa testada usa ILI9341 |
 
 Testou na sua? [Abra uma issue](https://github.com/amagnata/mag-visor/issues) contando o resultado e qual controlador de tela veio na placa.
 
 ### Limite do vídeo
 
-O visor é pequeno (320 × 240) e recebe a imagem comprimida pelo cabo USB. Por isso, o vídeo não fica com a qualidade nem com a fluidez de um monitor. A meta é chegar a 30 quadros por segundo, e o trabalho continua.
+O visor é pequeno (320 × 240) e recebe a imagem comprimida pelo cabo USB. Por isso, o vídeo não fica com a qualidade nem com a fluidez de um monitor. A meta é 30 quadros por segundo.
 
 ## Como instalar
 

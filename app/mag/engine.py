@@ -5,13 +5,25 @@ import sys
 import threading
 import time
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 from .link import ScreenLink
 from .render import Context, Renderer, adapted, item, layout
 from .sensors import Media, Sensors, Spectrum, Weather
 
 FADE = 0.35
+
+
+def tuned(image, swap, dark_tones, saturation):
+    """Corrects the colours for this display. 100 leaves the dark tones and the saturation as they are."""
+    if saturation != 100:
+        image = ImageEnhance.Color(image).enhance(saturation / 100)
+    if dark_tones != 100:
+        image = image.point([round(255 * (v / 255) ** (dark_tones / 100)) for v in range(256)] * 3)
+    if swap:
+        red, green, blue = image.split()
+        image = Image.merge("RGB", (blue, green, red))
+    return image
 
 
 class Engine(threading.Thread):
@@ -27,6 +39,7 @@ class Engine(threading.Thread):
         self.reason = ""
         self.held_layout = None
         self.test = None
+        self.pattern = None  # A picture that covers everything while the colours are being checked.
         self.problem = ""
         self.drawn_fps = 0.0
         self._lock = threading.Lock()
@@ -59,6 +72,10 @@ class Engine(threading.Thread):
         self.join(2)
         self.link.stop()
         self.sensors.stop()
+
+    def adjust(self, image):
+        s = self.settings
+        return tuned(image, s["swap_colors"], s["dark_tones"], s["saturation"])
 
     def portrait(self):
         return self.settings["rotation"] % 2 == 0
@@ -147,16 +164,16 @@ class Engine(threading.Thread):
                     else:
                         self._renderer.layout = wanted
                     current = self.showing = name
-                image = self._renderer.render(now)
+                image = self.pattern or self._renderer.render(now)
                 fading = fade_from is not None and now < fade_end
                 if fading:
                     image = Image.blend(fade_from, image, 1 - (fade_end - now) / FADE)
                 else:
                     fade_from = None
-                live = self._renderer.moving or fading
-                if image is not self.image:
+                live = (self._renderer.moving or fading) and not self.pattern
+                if image is not self.image or changed:
                     self.image = image
-                    self.link.submit(image, live)
+                    self.link.submit(self.adjust(image), live)
                     frames += 1
                 if clock >= next_lights:
                     self._lights(self._renderer.warning, clock)
