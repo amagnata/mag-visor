@@ -11,6 +11,12 @@ Também vendida como "Cheap Yellow Display" ou CYD. Confira o código **ESP32-24
 | Toque | Resistivo, XPT2046 (o MAG não usa) |
 | USB | Conversor CH340 |
 
+## Onde comprar
+
+- [Já está no Brasil, na Shopee](https://s.shopee.com.br/9ARHFiWYSf): chega mais rápido, custa mais.
+
+*Links de afiliado: se você comprar por eles, o autor do MAG pode receber uma comissão. Confira o código da placa no anúncio antes de comprar.*
+
 ## Qual firmware usar
 
 | Controlador | Arquivo | Ambiente no PlatformIO |
