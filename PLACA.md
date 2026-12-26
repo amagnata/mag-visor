@@ -18,7 +18,7 @@ Também vendida como "Cheap Yellow Display" ou CYD. Confira o código **ESP32-24
 - [Já está no Brasil, na Shopee](https://s.shopee.com.br/9ARHFiWYSf): chega mais rápido, custa mais.
 - [Importada, na Shopee](https://s.shopee.com.br/4VfRhHttf3): mais barata, demora mais para chegar.
 
-*Links de afiliado: se você comprar por eles, o autor do MAG pode receber uma comissão.*
+*Links de afiliado. Comprando por eles, você apoia o MAG.*
 
 ## Qual firmware usar
 
