@@ -63,4 +63,6 @@ pio run -d firmware -e st7789
 
 ## Licenças
 
-A licença do código do MAG ainda está sendo definida. Os componentes de outros autores estão em [licencas/COMPONENTES.txt](licencas/COMPONENTES.txt). O clima usa o [Open-Meteo](https://open-meteo.com/).
+O MAG é software livre sob a [GPL 3](LICENSE): você pode usar, estudar e modificar, e quem distribuir uma versão modificada precisa abrir o código também.
+
+Os componentes de outros autores estão em [licencas/COMPONENTES.txt](licencas/COMPONENTES.txt). O clima usa o [Open-Meteo](https://open-meteo.com/).
