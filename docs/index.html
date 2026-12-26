@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MAG, visor para gabinete</title>
-<meta name="claude:search" content="Site de divulgação do MAG, programa gratuito para Windows que mostra temperaturas, vídeos, relógio e música numa telinha ESP32 dentro do gabinete do PC. Tem uma placa interativa para experimentar os layouts, a ficha da placa, o passo a passo de instalação e perguntas frequentes. Visual amarelo e preto.">
-<meta name="description" content="Programa para Windows que mostra temperaturas, vídeos, relógio e música numa telinha ESP32-2432S028R dentro do gabinete.">
+<meta name="claude:search" content="Site de divulgação do MAG, programa gratuito para Windows que mostra temperaturas, imagens, GIFs, relógio e música numa telinha ESP32 dentro do gabinete do PC. Tem uma placa interativa para experimentar os layouts, a ficha da placa, o passo a passo de instalação e perguntas frequentes. Visual amarelo e preto.">
+<meta name="description" content="Programa para Windows que mostra temperaturas, imagens, GIFs, relógio e música numa telinha ESP32-2432S028R dentro do gabinete.">
 <meta property="og:title" content="MAG, visor para gabinete">
-<meta property="og:description" content="Temperaturas, vídeos, relógio e música numa telinha dentro do PC.">
+<meta property="og:description" content="Temperaturas, imagens, GIFs, relógio e música numa telinha dentro do PC.">
 <meta property="og:image" content="https://amagnata.github.io/mag-visor/img/capa.png">
 <link rel="icon" href="img/icone.png">
 <style>
@@ -41,9 +41,9 @@ nav a:hover{text-decoration:underline}.logo{font-size:32px!important;margin-righ
 .pcb i:nth-of-type(1){left:2.6%;top:5%}.pcb i:nth-of-type(2){left:2.6%;bottom:5%}.pcb i:nth-of-type(3){right:2.6%;top:5%}.pcb i:nth-of-type(4){right:2.6%;bottom:5%}
 .pcb b{position:absolute;right:-1.6%;top:40%;width:6%;height:17%;border-radius:3px;background:linear-gradient(#e9e9e9,#8d8d8d)}
 .vid{position:absolute;inset:1.5% 9.5%;background:#050505;border-radius:3px;box-shadow:0 0 0 1px #000}
-.vid img,.vid video{position:absolute;left:8.5%;top:7.6%;width:83%;height:84.8%;object-fit:contain;background:#000}
+.vid img{position:absolute;left:8.5%;top:7.6%;width:83%;height:84.8%;object-fit:contain;background:#000}
 .pcb.v{width:auto;height:88%;aspect-ratio:50/86}
-.pcb.v .vid{inset:9.5% 1.5%}.pcb.v .vid img,.pcb.v .vid video{left:7.6%;top:8.5%;width:84.8%;height:83%}
+.pcb.v .vid{inset:9.5% 1.5%}.pcb.v .vid img{left:7.6%;top:8.5%;width:84.8%;height:83%}
 .pcb.v i{width:7%}.pcb.v i:nth-of-type(1){left:5%;top:2.6%}.pcb.v i:nth-of-type(2){left:5%;bottom:2.6%}.pcb.v i:nth-of-type(3){right:5%;top:2.6%}.pcb.v i:nth-of-type(4){right:5%;bottom:2.6%}
 .pcb.v b{right:42%;top:auto;bottom:-1.6%;width:17%;height:6%}
 .pick{margin-top:34px}
@@ -89,7 +89,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <div class="top" id="inicio">
     <div>
       <h1>Uma telinha dentro do gabinete com tudo do seu PC</h1>
-      <p>O MAG mostra temperaturas, FPS do jogo, vídeos, relógio e música numa placa ESP32 com tela de 2,8 polegadas, ligada por USB. Você escolhe o visual, ele cuida do resto.</p>
+      <p>O MAG mostra temperaturas, FPS do jogo, imagens, GIFs, relógio e música numa placa ESP32 com tela de 2,8 polegadas, ligada por USB. Você escolhe o visual, ele cuida do resto.</p>
       <div class="cta">
         <!-- Quando houver versão: href="https://github.com/amagnata/mag-visor/releases/latest/download/MAG-Instalador.exe", texto "Baixar para Windows" -->
         <a class="b f" href="#estado">Download em breve</a>
@@ -99,7 +99,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
     </div>
     <div class="case" role="img" aria-label="Ilustração da placa amarela com a tela ligada dentro de um gabinete">
       <svg viewBox="0 0 700 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="fans"></svg>
-      <div class="pcb" id="pcb"><i></i><i></i><i></i><i></i><b></b><div class="vid" id="tela"><video src="img/video.mp4" poster="img/video-com-dados.png" autoplay muted loop playsinline></video></div></div>
+      <div class="pcb" id="pcb"><i></i><i></i><i></i><i></i><b></b><div class="vid" id="tela"><img src="img/aneis.png" alt="Layout Anéis"></div></div>
     </div>
   </div>
   <div class="pick" id="layouts">
@@ -113,7 +113,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <h2>O que ele mostra</h2>
   <div class="feat">
     <div><h3>Temperatura e uso</h3><p>CPU, GPU, disco, memória e placa-mãe, além de ventoinhas, consumo, clock e internet. O que aparece depende dos sensores do seu PC.</p></div>
-    <div><h3>Vídeo de qualquer duração</h3><p>MP4, MKV, AVI, MOV, WEBM e GIF, com lista de reprodução e os dados do PC por cima. Também espelha o monitor. <a href="#video">Veja o limite do vídeo</a>.</p></div>
+    <div><h3>Imagens e GIFs</h3><p>Coloque sua foto, logo ou GIF na tela inteira ou junto com os dados do PC.</p></div>
     <div><h3>FPS do jogo</h3><p>Um layout só para jogo entra quando você abre a tela cheia e sai quando você fecha.</p></div>
     <div><h3>Música</h3><p>Nome, artista, capa e barras que acompanham o som que está tocando no Windows.</p></div>
     <div><h3>Do jeito que você montar</h3><p>Editor de arrastar com anéis, ponteiros, gráficos, textos, imagens e fontes. A tela gira em 0°, 90°, 180° e 270°.</p></div>
@@ -159,7 +159,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
     <li><h3>Baixe e instale</h3><p>O instalador ainda vai ser publicado. Nele, marque “Temperatura da CPU e da placa-mãe” se quiser essas leituras.</p></li>
     <li><h3>Ligue a placa</h3><p>Use uma porta USB do próprio PC, sem hub. Se o Windows não reconhecer, instale o <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">driver CH340</a>.</p></li>
     <li><h3>Grave o firmware</h3><p>No MAG, abra Visor e clique em “Instalar o firmware na placa”. Ele faz um backup antes.</p></li>
-    <li><h3>Escolha o layout</h3><p>Clique em um dos prontos, coloque seus vídeos ou monte o seu.</p></li>
+    <li><h3>Escolha o layout</h3><p>Clique em um dos prontos, coloque suas imagens e GIFs ou monte o seu.</p></li>
   </ol>
 </section>
 
@@ -167,13 +167,9 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <h2>Como está o projeto</h2>
   <div class="two" style="margin-top:28px">
     <div><h3 style="margin:0">Já testado</h3><ul class="st">
-      <li>O programa abre no Windows</li><li>A temperatura da GPU aparece</li><li>Layouts, preparo de vídeo, música e espelho do monitor</li><li>O Windows reconhece a placa pela USB</li><li>A placa de verdade funciona com o firmware da tela ILI9341</li><li>30 quadros por segundo em uma placa simulada</li></ul></div>
+      <li>O programa abre no Windows</li><li>A temperatura da GPU aparece</li><li>Layouts e música</li><li>O Windows reconhece a placa pela USB</li><li>A placa de verdade funciona com o firmware da tela ILI9341</li></ul></div>
     <div class="wait"><h3 style="margin:0">Falta resolver ou confirmar</h3><ul class="st">
-      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>Vídeo a 30 quadros por segundo na placa de verdade</li><li>A temperatura da CPU, que depende do driver opcional</li><li>O instalador em um Windows de verdade</li><li>A versão da tela com ST7789</li></ul></div>
-  </div>
-  <div id="video" style="margin-top:40px">
-    <h3>O vídeo tem limite</h3>
-    <p style="margin-top:8px">O visor é pequeno, com 320 × 240 pontos, e recebe a imagem comprimida pelo cabo USB. Por isso, o vídeo não fica com a qualidade nem com a fluidez de um monitor. No teste com a placa de verdade, a versão 2.0.2 mostrou 16 quadros por segundo com vídeo em tela cheia e 25 com os dados do PC por cima. A causa foi um defeito no firmware, corrigido na 2.0.3. Em simulação, ela chega a 30, mas falta medir na placa.</p>
+      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>A fluidez dos GIFs na placa de verdade</li><li>A temperatura da CPU, que depende do driver opcional</li><li>O instalador em um Windows de verdade</li><li>A versão da tela com ST7789</li></ul></div>
   </div>
   <p style="margin-top:28px">Testou aí? <a href="https://github.com/amagnata/mag-visor/issues">Conte o resultado no GitHub</a>, dizendo qual tela veio na sua placa.</p>
 </section>
@@ -195,19 +191,17 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
 </footer>
 <script>
 {
-const L=[["video-com-dados","Vídeo com dados"],["painel","Painel"],["aneis","Anéis"],["temperaturas","Temperaturas"],["cyberpunk","Cyberpunk"],["jogo","Jogo"],["musica","Música"],["vertical","Vertical",1],["graficos","Gráficos"],["relogio-analogico","Relógio analógico"],["relogio-e-clima","Relógio e clima"],["terminal","Terminal"],["minimalista","Minimalista"],["so-video","Só vídeo"],["vertical-com-video","Vertical com vídeo",1]];
+const L=[["aneis","Anéis"],["painel","Painel"],["temperaturas","Temperaturas"],["cyberpunk","Cyberpunk"],["jogo","Jogo"],["musica","Música"],["vertical","Vertical",1],["graficos","Gráficos"],["relogio-analogico","Relógio analógico"],["relogio-e-clima","Relógio e clima"],["terminal","Terminal"],["minimalista","Minimalista"]];
 const $=i=>document.getElementById(i),row=$('row'),tela=$('tela'),first=tela.innerHTML;
 row.innerHTML=L.map(([s,n,v],i)=>`<button type="button" aria-pressed="${!i}"><img src="img/${s}.png" width="${v?240:320}" height="${v?320:240}" alt="">${n}</button>`).join('');
-const still=()=>{const v=tela.querySelector('video');if(v&&matchMedia('(prefers-reduced-motion:reduce)').matches){v.removeAttribute('autoplay');v.pause()}};
 [...row.children].forEach((b,i)=>b.addEventListener('click',()=>{
   const [s,n,v]=L[i];
   [...row.children].forEach(o=>o.setAttribute('aria-pressed',o===b));
   $('pcb').classList.toggle('v',!!v);
-  tela.innerHTML=i?`<img src="img/${s}.png" alt="Layout ${n}">`:first;still();
+  tela.innerHTML=i?`<img src="img/${s}.png" alt="Layout ${n}">`:first;
   const c=document.querySelector('.case').getBoundingClientRect();
   if(c.top<0)document.querySelector('.case').scrollIntoView({block:'start'});
 }));
-still();
 const fan=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#141311" stroke="#34322d" stroke-width="6"/>`+[...Array(7)].map((_,i)=>`<path d="M${x} ${y}q${r*.2} ${-r*.5} ${r*.62} ${-r*.66}q${r*.1} ${r*.36} ${-r*.62} ${r*.66}" fill="#2b2925" transform="rotate(${i*360/7} ${x} ${y})"/>`).join('')+`<circle cx="${x}" cy="${y}" r="${r*.24}" fill="#38352f"/>`;
 $('fans').innerHTML=fan(118,96,104)+fan(118,444,104)+fan(590,470,120)+'<path d="M330 12h340v96H330z" fill="#272521"/><path d="M350 32h300v10H350zM350 54h300v10H350zM350 76h300v10H350z" fill="#141311"/><path d="M588 270C660 270 640 200 690 190" stroke="#0b0a09" stroke-width="12" fill="none"/>';
 }
