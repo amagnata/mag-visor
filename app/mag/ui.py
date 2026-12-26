@@ -16,15 +16,15 @@ from PySide6.QtWidgets import (
 from . import VERSION, flasher, system
 from .diagnosis import color_bars, report
 from .link import LATEST_FIRMWARE, candidate_ports
-from .media import make_clip
+from .gif import moves
 from .presets import ready
-from .render import BACKGROUNDS, FITS, FONTS, KINDS, STYLES, ZOOMS, Renderer, adapted, item, layout
+from .render import BACKGROUNDS, FITS, FONTS, KINDS, STYLES, Renderer, adapted, item, layout
 from .sensors import CATALOG, describe
 from .settings import FOLDER, export_layout, import_layout
 from .update import UpdateError, Updater
 
 ROOT = Path(__file__).resolve().parent.parent
-VIDEO_FILES = "Vídeos e GIFs (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.m4v *.mpg *.mpeg *.flv *.gif *.webp *.apng)"
+GIF_FILES = "GIFs e imagens (*.gif *.webp *.apng *.png *.jpg *.jpeg *.bmp)"
 IMAGE_FILES = "Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.gif)"
 STYLE = """
 * { font-family: 'Segoe UI', 'Inter'; font-size: 13px; color: #e8edf8; }
@@ -336,13 +336,10 @@ class LayoutsPage(Page):
     def thumbnail(self, source):
         still = copy.deepcopy(source)
         first = still["bg"]["paths"][:1]
-        moving = still["bg"]["type"] == "video" and first
-        if still["bg"]["type"] == "video":
+        moving = still["bg"]["type"] == "gif" and first
+        if still["bg"]["type"] == "gif":
             still["bg"]["type"] = "color"
-        elif still["bg"]["type"] == "screen":
-            still["bg"].update(type="gradient", color="#10243c", color2="#2a5f7a")
-            still["items"].append(item("text", 40, 100, 240, 40, text="Seu monitor aqui"))
-        still["items"] = [it for it in still["items"] if it["kind"] != "video"]
+        still["items"] = [it for it in still["items"] if it["kind"] != "gif"]
         painter = Renderer(still, self.engine.context)
         image = painter.render(0)
         if moving:
@@ -564,7 +561,7 @@ class EditorPage(Page):
 
     def insert(self):
         kind = self.kind.currentData()
-        w, h = {"metric": (110, 64), "clock": (140, 48), "analog": (120, 120), "video": (160, 120), "image": (120, 120),
+        w, h = {"metric": (110, 64), "clock": (140, 48), "analog": (120, 120), "gif": (160, 120), "image": (120, 120),
                 "spectrum": (200, 70), "music": (200, 56), "cover": (90, 90), "weather": (180, 96)}.get(kind, (140, 32))
         new = item(kind, (self.layout["w"] - w) // 2, (self.layout["h"] - h) // 2, w, h)
         if kind in ("metric", "weather", "box"):
@@ -575,7 +572,7 @@ class EditorPage(Page):
         self.index = len(self.layout["items"]) - 1
         self.fill()
         self.applied()
-        if kind in ("video", "image"):
+        if kind in ("gif", "image"):
             self.choose_file()
 
     def remove(self):
@@ -670,10 +667,10 @@ class EditorPage(Page):
             line = QLineEdit(it[key])
             line.textEdited.connect(self.change(it, key))
             add("Título" if kind == "metric" else "Texto", line)
-        if kind in ("video", "image"):
+        if kind in ("gif", "image"):
             add("Arquivo", row(button(Path(it["path"]).name or "Escolher...", self.choose_file)))
             add("Encaixe", choice(FITS, it["fit"], self.change(it, "fit")))
-        if kind == "video":
+        if kind == "gif":
             add("Velocidade", spin("speed", 10, 400, " %"))
             only = QCheckBox("Só quando tocar música")
             only.setChecked(it["music_only"])
@@ -684,16 +681,16 @@ class EditorPage(Page):
             seconds.setChecked(it["seconds"])
             seconds.toggled.connect(self.change(it, "seconds"))
             add("", seconds)
-        if kind not in ("video", "image", "cover", "box", "analog", "spectrum"):
+        if kind not in ("gif", "image", "cover", "box", "analog", "spectrum"):
             add("Fonte", choice({name: name for name in FONTS}, it["font"], self.change(it, "font")))
             add("Tamanho da fonte", spin("size", 0, 200, special="Automático"))
             if kind in ("text", "clock", "date", "music", "metric"):
                 add("Alinhar", choice({"left": "Esquerda", "center": "Centro", "right": "Direita"}, it["align"], self.change(it, "align")))
-        if kind not in ("video", "image", "cover", "box", "spectrum"):
+        if kind not in ("gif", "image", "cover", "box", "spectrum"):
             add("Cor do texto", self.color_button(it, "fg"))
         if kind in ("metric", "analog", "spectrum", "music", "weather"):
             add("Cor de destaque", self.color_button(it, "accent"))
-        if kind != "video":
+        if kind != "gif":
             add("Fundo", self.color_button(it, "bg", True))
             add("Opacidade do fundo", spin("opacity", 0, 100, " %"))
             add("Cantos", spin("radius", 0, 120))
@@ -707,21 +704,20 @@ class EditorPage(Page):
         add("Cor", self.color_button(bg, "color"))
         if bg["type"] == "gradient":
             add("Segunda cor", self.color_button(bg, "color2"))
-        if bg["type"] in ("image", "video"):
+        if bg["type"] in ("image", "gif"):
             names = "\n".join(Path(p).name for p in bg["paths"]) or "Nenhum arquivo"
             add("Arquivos", label(names))
             add("", row(button("Escolher...", self.choose_background)))
-        if bg["type"] == "screen":
-            add("Monitor", number(1, 8, bg["monitor"], self.change(bg, "monitor")))
-            add("Aproximar", choice(ZOOMS, bg["zoom"], self.change(bg, "zoom")))
-        if bg["type"] in ("image", "video", "screen"):
+        if bg["type"] in ("image", "gif"):
             add("Encaixe", choice(FITS, bg["fit"], self.change(bg, "fit")))
             add("Escurecer", number(0, 90, bg["dim"], self.change(bg, "dim"), " %"))
+        if bg["type"] == "gif":
+            add("Velocidade", number(10, 400, bg["speed"], self.change(bg, "speed"), " %"))
 
     def choose_background(self):
         bg = self.layout["bg"]
-        if bg["type"] == "video":
-            paths, _ = QFileDialog.getOpenFileNames(self, "Escolha os vídeos", "", VIDEO_FILES)
+        if bg["type"] == "gif":
+            paths, _ = QFileDialog.getOpenFileNames(self, "Escolha os GIFs", "", GIF_FILES)
         else:
             path, _ = QFileDialog.getOpenFileName(self, "Escolha a imagem", "", IMAGE_FILES)
             paths = [path] if path else []
@@ -732,7 +728,7 @@ class EditorPage(Page):
 
     def choose_file(self):
         it = self.current()
-        path, _ = QFileDialog.getOpenFileName(self, "Escolha o arquivo", "", VIDEO_FILES if it["kind"] == "video" else IMAGE_FILES)
+        path, _ = QFileDialog.getOpenFileName(self, "Escolha o arquivo", "", GIF_FILES if it["kind"] == "gif" else IMAGE_FILES)
         if path:
             it["path"] = path
             self.applied()
@@ -745,48 +741,41 @@ class EditorPage(Page):
             self.canvas.update()
 
 
-class VideoPage(Page):
+class GifPage(Page):
     def __init__(self, window):
-        super().__init__(window, "Vídeo", "O vídeo sai do PC pelo USB e pode ter qualquer duração. O programa mira em 30 quadros por segundo.")
+        super().__init__(window, "Imagem e GIF", "A foto vai para o visor sem compressão. O GIF fica gravado na placa e toca de lá, sem depender da velocidade do USB.")
         self.preview = Preview(self.engine, 320)
         self.facts = label("", "hint")
         self.files = QListWidget()
         self.files.setMaximumHeight(110)
-        fits = choice(FITS, "fill", lambda value: self.set_background(fit=value))
-        self.fits = fits
+        self.fits = choice(FITS, "fill", lambda value: self.set_background(fit=value))
+        self.speed = number(10, 400, 100, lambda value: self.set_background(speed=value), " %")
         data = QVBoxLayout()
-        data.addLayout(row(button("Escolher vídeos...", self.pick, True), button("Tirar da lista", self.drop)))
+        data.addLayout(row(button("Escolher imagem ou GIF...", self.pick, True), button("Tirar da lista", self.drop)))
         data.addWidget(self.files)
-        data.addLayout(row(label("Encaixe", wrap=False), fits))
-        self.with_data = QCheckBox("Mostrar temperatura e uso por cima do vídeo")
+        data.addLayout(row(label("Encaixe", wrap=False), self.fits, label("Velocidade do GIF", wrap=False), self.speed))
+        self.with_data = QCheckBox("Mostrar temperatura e uso por cima")
         self.with_data.toggled.connect(self.overlay)
         data.addWidget(self.with_data)
+        self.progress = QProgressBar()
+        self.progress.hide()
+        data.addWidget(self.progress)
         data.addWidget(self.facts)
         data.addStretch()
         self.add(row(self.preview, data, stretch=False))
-        self.test_button = button("Testar 30 FPS na minha placa", self.test)
-        self.test_result = label("Toca um vídeo por 12 segundos e mostra quantos quadros a placa realmente exibiu.", "hint")
-        self.add(group("Teste", row(self.test_button), self.test_result,
-                       row(label("Quadros por segundo", wrap=False), choice({30: "30", 24: "24", 15: "15 (imagem mais nítida)"},
-                                                                            self.settings["fps"], self.keep("fps")))))
-        self.clip_progress = QProgressBar()
-        self.clip_progress.hide()
-        self.clip_note = label("O clipe fica na memória da placa e pode tocar com o programa fechado ou o PC desligado, "
-                               "se o USB continuar com energia. Cabem de 10 a 20 segundos.", "hint")
-        self.clip_button = button("Gravar clipe na placa...", self.clip)
-        self.add(group("Clipe gravado na placa", self.clip_note, row(self.clip_button), self.clip_progress))
-        self.zoom = choice(ZOOMS, 1, self.set_zoom)
-        self.add(group("Espelho do monitor", row(button("Espelhar o monitor", self.mirror), label("Aproximar", wrap=False), self.zoom),
-                       label("Na tela inteira, os textos ficam pequenos demais para ler. Aproxime para acompanhar o que está perto do mouse.", "hint")))
+        self.add(group("Como o GIF toca", label(
+            "A qualidade vem primeiro. O GIF toca na velocidade em que foi feito, até o limite da tela, que fica perto de 30 quadros por segundo. "
+            "Na primeira vez a gravação leva alguns segundos, e a placa guarda vários GIFs. Um GIF comprido demais para a memória perde alguns "
+            "quadros, mas não perde nitidez.\n"
+            "Se você escolher vários arquivos, eles tocam em sequência, e cada foto fica 5 segundos.", "hint")))
         self.column.addStretch()
 
     def target(self):
-        """The video layout in use, or the ready one."""
+        """The layout in use when its background is a picture, or the ready one."""
         name = self.settings["active"]
-        if self.settings.layouts[name]["bg"]["type"] != "video":
-            name = "Vídeo com dados" if self.with_data.isChecked() else "Só vídeo"
-            if name not in self.settings.layouts:
-                self.settings.layouts[name] = ready()[name]
+        if self.settings.layouts[name]["bg"]["type"] not in ("gif", "image"):
+            name = "GIF com dados" if self.with_data.isChecked() else "Só GIF"
+            self.settings.layouts.setdefault(name, ready()[name])
         return name
 
     def set_background(self, **values):
@@ -796,9 +785,9 @@ class VideoPage(Page):
         self.shown()
 
     def pick(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, "Escolha os vídeos", "", VIDEO_FILES)
+        paths, _ = QFileDialog.getOpenFileNames(self, "Escolha imagens ou GIFs", "", GIF_FILES)
         if paths:
-            self.set_background(paths=paths)
+            self.set_background(paths=paths, type="gif" if len(paths) > 1 or moves(paths[0]) else "image")
 
     def drop(self):
         index = self.files.currentRow()
@@ -808,95 +797,46 @@ class VideoPage(Page):
             self.set_background(paths=paths)
 
     def overlay(self, wanted):
-        paths = self.settings.layouts[self.target()]["bg"]["paths"]
-        name = "Vídeo com dados" if wanted else "Só vídeo"
-        if name not in self.settings.layouts:
-            self.settings.layouts[name] = ready()[name]
-        self.settings.layouts[name]["bg"].update(type="video", paths=list(paths))
+        source = self.settings.layouts[self.target()]["bg"]
+        name = "GIF com dados" if wanted else "Só GIF"
+        self.settings.layouts.setdefault(name, ready()[name])
+        self.settings.layouts[name]["bg"].update({k: copy.copy(source[k]) for k in ("type", "paths", "fit", "speed")})
         self.keep("active")(name)
         self.shown()
-
-    def mirror(self):
-        name = "Espelho do monitor"
-        self.settings.layouts.setdefault(name, ready()[name])
-        self.keep("active")(name)
-        self.window_.notice("O visor agora mostra uma cópia do seu monitor.")
-
-    def set_zoom(self, value):
-        name = "Espelho do monitor"
-        self.settings.layouts.setdefault(name, ready()[name])
-        self.settings.layouts[name]["bg"]["zoom"] = value
-        self.mirror()
 
     def shown(self):
         source = self.settings.layouts[self.target()]
         self.files.clear()
         self.files.addItems(["Exemplo do programa" if p.startswith("demo:") else Path(p).name for p in source["bg"]["paths"]])
-        self.with_data.blockSignals(True)
-        self.with_data.setChecked(bool(source["items"]))
-        self.with_data.blockSignals(False)
-        self.fits.blockSignals(True)
-        self.fits.setCurrentIndex(max(0, self.fits.findData(source["bg"]["fit"])))
-        self.fits.blockSignals(False)
-
-    def test(self):
-        if self.engine.link.state != "connected":
-            QMessageBox.information(self, "Teste", "Conecte o visor primeiro, na aba Visor.")
-            return
-        self.engine.start_test()
-        self.test_button.setEnabled(False)
-
-    def clip(self):
-        if self.engine.link.state != "connected":
-            QMessageBox.information(self, "Clipe", "Conecte o visor primeiro, na aba Visor.")
-            return
-        path, _ = QFileDialog.getOpenFileName(self, "Escolha o vídeo", "", VIDEO_FILES)
-        if not path:
-            return
-        start, ok = QInputDialog.getInt(self, "Clipe", "Começar em qual segundo do vídeo?", 0, 0, 86400)
-        if not ok:
-            return
-        size, capacity = ((240, 320) if self.engine.portrait() else (320, 240)), self.engine.link.info["capacity"]
-        rotation = self.settings["rotation"]
-        self.clip_button.setEnabled(False)
-        self.clip_progress.show()
-        call = self.window_.bridge.call.emit
-
-        def finished(result, error):
-            text = f"Não deu certo: {error}" if error else (
-                "Clipe gravado. Para ele tocar com o PC desligado, escolha essa opção em Automação.")
-            call(lambda: (self.clip_note.setText(text), self.clip_progress.hide(), self.clip_button.setEnabled(True)))
-
-        def work():
-            try:
-                show = lambda part: call(lambda: self.clip_progress.setValue(int(part * 30)))
-                frames, seconds = make_clip(path, size, "fill", 30, capacity, show, start, adjust=self.engine.adjust)
-            except Exception as error:  # Any broken video ends here.
-                finished(None, error)
-                return
-            call(lambda: self.clip_note.setText(f"Enviando {seconds:.0f} segundos para a placa..."))
-            self.engine.link.upload_clip(frames, 1 / 30, rotation, finished)
-
-        threading.Thread(target=work, daemon=True).start()
+        for widget, change in ((self.with_data, lambda: self.with_data.setChecked(bool(source["items"]))),
+                               (self.fits, lambda: self.fits.setCurrentIndex(max(0, self.fits.findData(source["bg"]["fit"])))),
+                               (self.speed, lambda: self.speed.setValue(source["bg"]["speed"]))):
+            widget.blockSignals(True)
+            change()
+            widget.blockSignals(False)
 
     def tick(self):
         self.preview.refresh()
-        link, test = self.engine.link, self.engine.test
-        if link.progress is not None:
-            self.clip_progress.setValue(30 + int(link.progress * 70))
-        self.facts.setText(f"{link.status}\nMedido pela placa: {link.real_fps:.1f} quadros por segundo" if link.state == "connected" else link.status)
-        if test and not test["done"]:
-            self.test_result.setText(f"Testando... {max(0, test['end'] - time.monotonic()):.0f} s")
-        elif test and test["done"] and not self.test_button.isEnabled():
-            self.test_button.setEnabled(True)
-            rates = test["rates"]
-            if not rates:
-                self.test_result.setText("O visor desconectou durante o teste. Tente de novo.")
-                return
-            average, worst = sum(rates) / len(rates), min(rates)
-            verdict = "Sua placa segura os 30 FPS." if average >= 29 else "Ficou abaixo de 30. Tente outra porta USB, sem hub, e feche programas pesados."
-            self.test_result.setText(f"{verdict} Média de {average:.1f} quadros por segundo, com mínimo de {worst:.1f}. "
-                                     f"Velocidade do USB: {link.baud:,} bits por segundo.".replace(",", "."))
+        link, making = self.engine.link, self.engine.clips.progress
+        if link.state != "connected":
+            self.progress.hide()
+            self.facts.setText(link.status)
+            return
+        step = making if making is not None else link.progress
+        self.progress.setVisible(step is not None)
+        if step is not None:
+            self.progress.setFormat("Preparando %p%" if making is not None else "Gravando na placa %p%")
+            self.progress.setValue(int(step * 100))
+        lines = [link.status]
+        if self.engine.sends_gif:
+            old = link.info and (link.info["version"] or 0) < LATEST_FIRMWARE
+            lines.append("O PC está enviando este GIF pelo USB, com menos quadros. " + (
+                "Instale o firmware novo em Visor para a placa tocar sozinha." if old else "Ele é comprido demais para a memória da placa." if making is None else ""))
+        elif link.gif:
+            lines.append(link.gif)
+        if self.engine.moving:
+            lines.append(f"Medido pela placa: {link.real_fps:.1f} quadros por segundo, qualidade {link.sending.get('quality', 0)} de 100")
+        self.facts.setText("\n".join(lines))
 
 
 class SensorsPage(Page):
@@ -965,7 +905,7 @@ class AutoPage(Page):
                        row(label("LED da placa", wrap=False), choice({"off": "Apagado", "alert": "Vermelho no alerta", "temp": "Azul a vermelho conforme a temperatura"},
                                                                      s["led"], self.keep("led")))))
         self.add(group("Com o programa fechado ou o PC desligado",
-                       row(choice({"keep": "Manter a última imagem", "off": "Apagar a tela", "clip": "Tocar o clipe gravado na placa"}, s["idle"], self.keep("idle")),
+                       row(choice({"keep": "Manter a última imagem", "off": "Apagar a tela", "clip": "Tocar o último GIF gravado na placa"}, s["idle"], self.keep("idle")),
                            label("depois de", wrap=False), number(3, 3600, s["idle_seconds"], self.keep("idle_seconds"), " s"))))
         city, app = QLineEdit(s["city"]), QLineEdit(s["music_app"])
         city.setPlaceholderText("Ex.: Campinas")
@@ -1009,7 +949,7 @@ class DisplayPage(Page):
         self.controller = choice({"": "Automática", "ili9341": "ILI9341 (mais comum)", "st7789": "ST7789"}, "", lambda value: None)
         self.progress = QProgressBar()
         self.progress.hide()
-        self.note = label("O vídeo precisa do firmware novo. O programa salva uma cópia completa do que está na placa antes de gravar. "
+        self.note = label("O GIF toca com mais quadros usando o firmware novo. O programa salva uma cópia completa do que está na placa antes de gravar. "
                           "Leva uns 3 minutos.", "hint")
         self.flash_button = button("Instalar o firmware na placa", self.flash, True)
         self.restore_button = button("Voltar um backup...", self.restore)
@@ -1033,7 +973,7 @@ class DisplayPage(Page):
         if link.state == "connected" and link.info:
             text += f"\nFirmware {link.info['version']}, tela {(link.info['driver'] or '?').upper()}, USB a {link.baud // 1000} mil bits por segundo"
             if (link.info["version"] or 0) < LATEST_FIRMWARE:
-                text += "\nHá um firmware mais novo, e o vídeo a 30 quadros depende dele. Clique em Instalar o firmware na placa."
+                text += "\nHá um firmware mais novo. Com ele, a placa toca o GIF da própria memória, com mais quadros. Clique em Instalar o firmware na placa."
         if not self.busy:
             self.status.setText(text)
 
@@ -1179,7 +1119,7 @@ class Window(QMainWindow):
         self.stack = QStackedWidget()
         self.menu_buttons = []
         self.pages = {}
-        for key, name, kind in (("layouts", "Layouts", LayoutsPage), ("editor", "Editor", EditorPage), ("video", "Vídeo", VideoPage),
+        for key, name, kind in (("layouts", "Layouts", LayoutsPage), ("editor", "Editor", EditorPage), ("gif", "Imagem e GIF", GifPage),
                                 ("sensors", "Sensores", SensorsPage), ("auto", "Automação", AutoPage), ("display", "Visor", DisplayPage),
                                 ("help", "Ajuda", HelpPage)):
             page = self.pages[key] = kind(self)
@@ -1247,7 +1187,7 @@ class Window(QMainWindow):
         """A frame for the thumbnail; decoded once."""
         key = path, size, fit
         if key not in self.frames:
-            from .media import Player
+            from .gif import Player
             player, limit = Player([path], size, fit), time.monotonic() + 0.8
             frame = None
             while frame is None and not player.error and time.monotonic() < limit:
@@ -1258,7 +1198,8 @@ class Window(QMainWindow):
         return self.frames[key]
 
     def tick(self):
-        if not self.isVisible() or self.isMinimized():
+        self.engine.watched = self.isVisible() and not self.isMinimized()
+        if not self.engine.watched:
             return
         list(self.pages.values())[self.stack.currentIndex()].tick()
         words = {"connected": "Visor conectado", "searching": "Procurando o visor", "old": "Firmware antigo na placa", "paused": "Conexão pausada"}
@@ -1270,6 +1211,7 @@ class Window(QMainWindow):
 
     def hideEvent(self, event):
         self.ticker.stop()
+        self.engine.watched = False
         super().hideEvent(event)
 
     def save_soon(self):
@@ -1305,7 +1247,7 @@ class Window(QMainWindow):
         if self.settings["firmware_notice"] < LATEST_FIRMWARE:
             self.settings["firmware_notice"] = LATEST_FIRMWARE
             self.save_soon()
-            self.notice("Há um firmware mais novo para a placa, e o vídeo depende dele. Abra Visor e clique em Instalar o firmware na placa.")
+            self.notice("Há um firmware mais novo para a placa. Com ele, o GIF toca com mais quadros. Abra Visor e clique em Instalar o firmware na placa.")
 
     def check_cpu(self):
         """Explains once why a layout shows dashes in place of the CPU temperature."""

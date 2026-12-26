@@ -43,15 +43,20 @@ def ready():
             metric("net.down", 6, 162, 151, 72, "Download", "graph", align="left", bg="#0f1a1a", accent="#ffb84d"),
             metric("net.up", 163, 162, 151, 72, "Upload", "graph", align="left", bg="#0f1a1a", accent="#ff6b8b"),
         ], color="#070d0d"),
-        "Vídeo com dados": layout([
+        "GIF com dados": layout([
             metric("cpu.temp", 8, 178, 72, 54, "CPU", warn=85, **glass),
             metric("gpu.temp", 86, 178, 72, 54, "GPU", accent="#b07cff", warn=83, **glass),
             metric("ram.load", 164, 178, 72, 54, "RAM", accent="#4ce2b6", **glass),
             metric("fps", 242, 178, 70, 54, "Jogo", accent="#ffe14d", **glass),
             item("clock", 236, 8, 76, 30, **glass),
-        ], type="video", color="#101a33", paths=["demo:neon"]),
-        "Só vídeo": layout([], type="video", color="#000000", paths=["demo:tunel"]),
-        "Espelho do monitor": layout([], type="screen", color="#000000", fit="contain"),
+        ], type="gif", color="#101a33", paths=["demo:neon"]),
+        "Só GIF": layout([], type="gif", color="#000000", paths=["demo:tunel"]),
+        "Plasma e relógio": layout([
+            item("clock", 40, 70, 240, 84, font="Bebas Neue"),
+            item("date", 60, 154, 200, 24),
+            metric("cpu.temp", 84, 188, 72, 46, "CPU", warn=85, **glass),
+            metric("gpu.temp", 164, 188, 72, 46, "GPU", accent="#b07cff", warn=83, **glass),
+        ], type="gif", color="#101a33", paths=["demo:plasma"], dim=25),
         "Cyberpunk": layout([
             item("box", 0, 0, 320, 34, bg="#f7e018", radius=0),
             item("text", 8, 4, 190, 26, text="SISTEMA ATIVO", fg="#0a0a0a", align="left", font="Orbitron"),
@@ -114,10 +119,10 @@ def ready():
             metric("ram.load", 8, 254, 109, 58, "RAM", "bar", accent="#4ce2b6", **card),
             metric("fps", 123, 254, 109, 58, "Jogo", accent="#ffe14d", **card),
         ], w=240, h=320, type="gradient", color="#070b16", color2="#1a1440"),
-        "Vertical com vídeo": layout([
+        "Vertical com GIF": layout([
             item("clock", 60, 8, 120, 40, **glass),
             metric("cpu.temp", 8, 252, 72, 60, "CPU", warn=85, **glass),
             metric("gpu.temp", 84, 252, 72, 60, "GPU", accent="#b07cff", warn=83, **glass),
             metric("ram.load", 160, 252, 72, 60, "RAM", accent="#4ce2b6", **glass),
-        ], w=240, h=320, type="video", color="#101a33", paths=["demo:neon"]),
+        ], w=240, h=320, type="gif", color="#101a33", paths=["demo:neon"]),
     }

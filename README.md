@@ -6,7 +6,7 @@ Programa para Windows que mostra temperaturas, FPS do jogo, imagens, GIFs, reló
 
 | | | |
 |---|---|---|
-| ![Painel](docs/img/painel.png) | ![Temperaturas](docs/img/temperaturas.png) | ![Anéis](docs/img/aneis.png) |
+| ![Painel](docs/img/painel.png) | ![GIF com dados](docs/img/gif-com-dados.png) | ![Anéis](docs/img/aneis.png) |
 | ![Cyberpunk](docs/img/cyberpunk.png) | ![Música](docs/img/musica.png) | ![Relógio e clima](docs/img/relogio-e-clima.png) |
 
 *Telas geradas pelo próprio programa, com valores de exemplo.*
@@ -19,15 +19,14 @@ A tela pode ter o controlador **ILI9341** ou **ST7789**. Há um firmware para ca
 
 ## Estado do projeto
 
-O projeto está **em teste**, e o instalador ainda não foi publicado. O vídeo foi retirado dos planos: a próxima versão trabalha com imagens e GIFs. O código aqui ainda é o da 2.0.3, que tem vídeo.
+O projeto está **em teste**, e o instalador ainda não foi publicado. Esta página acompanha a versão 2.1.0, que trabalha com imagens e GIFs.
 
 | Item | Situação |
 |---|---|
 | Programa abrindo no Windows | Testado |
 | Layouts e música | Testado no Windows |
 | Windows reconhecendo a placa pela USB | Testado |
-| Firmware na placa de verdade | Acende a tela, mas a imagem saiu em blocos no primeiro teste. A correção está em teste |
-| GIFs na placa de verdade | Falta medir a fluidez |
+| Placa de verdade com tela ILI9341 | Funciona. Falta confirmar a imagem e os GIFs da 2.1.0 |
 | Temperatura da GPU | Testada no Windows |
 | Temperatura da CPU | Falta confirmar, depende do driver opcional PawnIO |
 | Instalador | Falta confirmar em um Windows de verdade |

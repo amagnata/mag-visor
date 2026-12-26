@@ -13,6 +13,10 @@ FOLDER = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local/share")))
 FILE = FOLDER / "mag2.json"
 OLD_FILE = FOLDER / "studio.json"
 MEDIA = FOLDER / "midia"
+VIDEOS = (".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v", ".mpg", ".mpeg", ".flv")
+
+# Ready layouts of version 2.0, which also had video, and what took their places.
+RENAMED = {"Vídeo com dados": "GIF com dados", "Só vídeo": "Só GIF", "Vertical com vídeo": "Vertical com GIF"}
 
 DEFAULTS = dict(
     port="", rotation=1, invert=True, swap_colors=False, dark_tones=100, saturation=100, brightness=100, fps=30, active="Painel",
@@ -33,6 +37,7 @@ class Settings(dict):
             saved = json.loads(FILE.read_text(encoding="utf-8"))
             self.update({k: v for k, v in saved["settings"].items() if type(v) is type(DEFAULTS.get(k))})
             loaded = {str(name): clean(value) for name, value in saved["layouts"].items()}
+            loaded = self._renamed(loaded)
             self.layouts = loaded or self.layouts
         except FileNotFoundError:
             self._import_old()
@@ -60,6 +65,22 @@ class Settings(dict):
             name, number = f"{wanted} {number}", number + 1
         return name
 
+    def _renamed(self, layouts):
+        new = {}
+        for name, source in layouts.items():
+            if name == "Espelho do monitor" and not source["items"]:
+                continue
+            wanted = RENAMED.get(name, name)
+            if wanted != name and wanted not in layouts:
+                if source["bg"]["type"] == "color" and not source["bg"]["paths"]:
+                    source["bg"].update(type="gif", paths=list(self.layouts[wanted]["bg"]["paths"]))
+                for key in ("active", "game_layout", "music_layout"):
+                    self[key] = wanted if self[key] == name else self[key]
+                self["carousel_names"] = [wanted if n == name else n for n in self["carousel_names"]]
+                name = wanted
+            new[name] = source
+        return new
+
     def _import_old(self):
         """Brings the layouts and the port of the previous MAG. Its own file is only read."""
         try:
@@ -85,7 +106,7 @@ def from_old(profile):
             items.append(item("metric", *box, sensor=sensors[kind], label=old["label"], align="left",
                               style="bar" if old["bar"] else "card", **common))
         elif kind == "gif":
-            items.append(item("video", *box, path=old["path"], fit="contain", speed=old["speed"], music_only=True, **common))
+            items.append(item("gif", *box, path=old["path"], fit="contain", speed=old["speed"], music_only=True, **common))
         else:
             items.append(item(kind, *box, text=old["label"], align="left", size=old["size"], **common))
     return clean(layout(items, color=profile["bg"]))
@@ -101,11 +122,17 @@ def clean(source):
         if type(value) is type(result["bg"].get(key)):
             result["bg"][key] = value
     result["bg"]["paths"] = [p for p in result["bg"]["paths"] if isinstance(p, str)]
+    if result["bg"]["type"] == "video":  # Version 2.0 kept GIFs and videos together.
+        result["bg"]["paths"] = [p for p in result["bg"]["paths"] if not p.lower().endswith(VIDEOS)]
+        result["bg"]["type"] = "gif" if result["bg"]["paths"] else "color"
+    result["bg"]["speed"] = max(10, min(400, result["bg"]["speed"]))
     if result["bg"]["type"] not in BACKGROUNDS:
         result["bg"]["type"] = "color"
     result["bg"]["dim"] = max(0, min(90, result["bg"]["dim"]))
     for old in source["items"][:60]:
-        if old.get("kind") not in KINDS:
+        if old.get("kind") == "video":
+            old = {**old, "kind": "gif"}
+        if old.get("kind") not in KINDS or str(old.get("path", "")).lower().endswith(VIDEOS):
             continue
         new = item(old["kind"], 0, 0, 8, 8)
         new.update({k: v for k, v in old.items() if type(v) is type(new.get(k))})
@@ -120,7 +147,7 @@ def clean(source):
 
 
 def export_layout(name, source, target):
-    """One file with the layout and the pictures and videos it uses."""
+    """One file with the layout and the pictures it uses."""
     packed = copy.deepcopy(source)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
         def add(path):

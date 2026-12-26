@@ -10,14 +10,14 @@ InstallDir "$PROGRAMFILES64\MAG"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
-VIProductVersion "2.0.3.0"
+VIProductVersion "2.1.0.0"
 VIAddVersionKey /LANG=1046 ProductName "MAG"
 VIAddVersionKey /LANG=1046 FileDescription "Instalador do MAG"
-VIAddVersionKey /LANG=1046 FileVersion "2.0.3"
+VIAddVersionKey /LANG=1046 FileVersion "2.1.0"
 VIAddVersionKey /LANG=1046 LegalCopyright ""
 !define MUI_ICON "${FONTE}\app\mag.ico"
 !define MUI_UNICON "${FONTE}\app\mag.ico"
-!define MUI_WELCOMEPAGE_TEXT "Este programa mostra vídeos, temperaturas e outros dados do PC na telinha ESP32-2432S028R.$\r$\n$\r$\nSeu MAG antigo não é alterado, e os layouts dele entram na lista do novo."
+!define MUI_WELCOMEPAGE_TEXT "Este programa mostra temperaturas, fotos, GIFs e outros dados do PC na telinha ESP32-2432S028R.$\r$\n$\r$\nSeu MAG antigo não é alterado, e os layouts dele entram na lista do novo."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
@@ -70,7 +70,7 @@ Section "Programa MAG" S_MAG
   SetShellVarContext all
   CreateShortcut "$SMPROGRAMS\MAG.lnk" "$INSTDIR\MAG.exe"
   WriteRegStr HKLM "${DESINSTALAR}" "DisplayName" "MAG"
-  WriteRegStr HKLM "${DESINSTALAR}" "DisplayVersion" "2.0.3"
+  WriteRegStr HKLM "${DESINSTALAR}" "DisplayVersion" "2.1.0"
   WriteRegStr HKLM "${DESINSTALAR}" "DisplayIcon" "$INSTDIR\MAG.exe"
   WriteRegStr HKLM "${DESINSTALAR}" "UninstallString" '"$INSTDIR\desinstalar.exe"'
   WriteRegStr HKLM "${DESINSTALAR}" "InstallLocation" "$INSTDIR"

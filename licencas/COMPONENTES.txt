@@ -4,21 +4,9 @@ Os textos completos das licenças estão nesta pasta.
 Programa
 - Python 3.13 (PSF): Python-LICENSE.txt, https://www.python.org
 - Qt 6.12.1, PySide6 e Shiboken6 (usados sob a LGPL 3): LGPL-3.txt e GPL-3.txt. São bibliotecas separadas e substituíveis em Lib\site-packages\PySide6. Código-fonte: https://download.qt.io/official_releases/QtForPython/ e https://download.qt.io/official_releases/qt/
-- PyAV 19.1.0 (BSD de 3 cláusulas): av-LICENSE.txt, https://github.com/PyAV-Org/PyAV
 - esptool 4.9.0 (GPL 2 ou posterior): esptool-LICENSE, https://github.com/espressif/esptool
 - pyserial (BSD): pyserial-LICENSE.txt. winrt (MIT): winrt-LICENSE.txt
-- numpy, Pillow, psutil, mss, SoundCard, cryptography, cffi, pycparser, ecdsa, bitstring, bitarray, tibs, intelhex, reedsolo, PyYAML, six e typing_extensions: arquivos com o nome de cada um.
-
-Bibliotecas que vêm dentro do PyAV (Lib\site-packages\av.libs)
-Receitas de compilação e links do código-fonte: https://github.com/PyAV-Org/pyav-ffmpeg
-- FFmpeg (avcodec, avdevice, avfilter, avformat, avutil, swresample, swscale), compilado como LGPL 3 ou posterior: LGPL-3.txt e GPL-3.txt, https://ffmpeg.org
-- x264 (GPL 2 ou posterior): GPL-2.txt, https://code.videolan.org/videolan/x264
-- x265 (GPL 2 ou posterior): GPL-2.txt, https://bitbucket.org/multicoreware/x265_git
-- LAME (LGPL 2 ou posterior): LGPL-2.txt, https://lame.sourceforge.io
-- FriBidi (LGPL 2.1 ou posterior): LGPL-2.1.txt, https://github.com/fribidi/fribidi
-- libiconv (LGPL 2.1 ou posterior): LGPL-2.1.txt, https://www.gnu.org/software/libiconv/
-- libgcc e libstdc++ (GPL 3 com a exceção da biblioteca de execução): GPL-3.txt e PyAV\GCC-RUNTIME-EXCEPTION.txt
-- dav1d, SVT-AV1, libvpx, libwebp e libsharpyuv, Opus, HarfBuzz, FreeType, libass, libvmaf, libvpl, libunibreak, zlib e winpthreads: pasta PyAV
+- numpy, Pillow, psutil, SoundCard, cryptography, cffi, pycparser, ecdsa, bitstring, bitarray, tibs, intelhex, reedsolo, PyYAML, six e typing_extensions: arquivos com o nome de cada um.
 
 Sensores
 - LibreHardwareMonitor 0.9.6 (MPL 2.0): MPL-2.0.txt, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
@@ -35,4 +23,4 @@ Firmware da placa
 Fontes
 - Rajdhani, Bebas Neue, Orbitron, Inter e JetBrains Mono (SIL OFL 1.1): arquivos OFL-*.txt
 
-Os vídeos de demonstração neon, plasma e tunel foram gerados por fórmulas para o MAG, sem material de terceiros.
+As animações de demonstração neon, plasma e tunel foram geradas por fórmulas para o MAG, sem material de terceiros.

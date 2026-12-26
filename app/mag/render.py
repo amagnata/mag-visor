@@ -3,12 +3,11 @@ import copy
 from functools import lru_cache
 import math
 from pathlib import Path
-import time
 
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFont
 
-from .media import Player, ScreenMirror, fit_box
-from .sensors import CATALOG, describe, today
+from .gif import Player, fit_box
+from .sensors import describe, today
 
 FONT_DIR = Path(__file__).resolve().parent.parent / "fonts"
 # Name: (file, variation weight or None)
@@ -20,14 +19,14 @@ FONTS = {
 }
 KINDS = {
     "metric": "Sensor", "clock": "Relógio digital", "analog": "Relógio analógico", "date": "Data", "text": "Texto",
-    "video": "Vídeo ou GIF", "image": "Imagem", "spectrum": "Barras de áudio", "music": "Música tocando",
+    "gif": "GIF", "image": "Imagem", "spectrum": "Barras de áudio", "music": "Música tocando",
     "cover": "Capa do álbum", "weather": "Clima", "box": "Caixa",
 }
 STYLES = {"card": "Número", "bar": "Barra", "ring": "Anel", "gauge": "Ponteiro", "graph": "Gráfico", "blocks": "Blocos"}
 FITS = {"fill": "Preencher", "contain": "Inteiro", "stretch": "Esticar"}
-BACKGROUNDS = {"color": "Cor", "gradient": "Degradê", "image": "Imagem", "video": "Vídeo ou GIF", "screen": "Espelhar monitor"}
-ZOOMS = {1: "Tela inteira", 2: "2x, seguindo o mouse", 3: "3x, seguindo o mouse", 4: "4x, seguindo o mouse", 6: "6x, seguindo o mouse"}
+BACKGROUNDS = {"color": "Cor", "gradient": "Degradê", "image": "Imagem", "gif": "GIF"}
 SMOOTH = 3
+FIXED = ("image", "box", "text")  # Kinds whose picture never changes by itself.
 
 
 def item(kind, x, y, w, h, **values):
@@ -39,9 +38,13 @@ def item(kind, x, y, w, h, **values):
 
 
 def layout(items=(), w=320, h=240, **background):
-    base = dict(type="color", color="#0a0f1c", color2="#16264a", paths=[], fit="fill", dim=0, monitor=1, zoom=1)
+    base = dict(type="color", color="#0a0f1c", color2="#16264a", paths=[], fit="fill", dim=0, speed=100)
     base.update(background)
     return {"w": w, "h": h, "bg": base, "items": list(items)}
+
+
+def overlap(a, b):
+    return a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
 
 
 def adapted(source, width, height):
@@ -132,6 +135,7 @@ class Renderer:
         self.background = None
         self.last_key = self.last_image = None
         self.warning = False
+        self._over = self._plan = (None, None)
 
     def close(self):
         for player in self.players.values():
@@ -143,7 +147,7 @@ class Renderer:
 
     @property
     def moving(self):
-        """True while a video is on the screen, which the link then sends as video."""
+        """True while a GIF is on the screen."""
         return bool(self.players)
 
     def _player(self, key, make):
@@ -154,20 +158,17 @@ class Renderer:
     def render(self, now):
         used = set()
         layers = []
+        self.showing = set()  # Items drawn from a tile in this picture.
         bg = self.layout["bg"]
         moving = None
-        if bg["type"] == "video" and bg["paths"]:
-            key = ("bg", tuple(bg["paths"]), bg["fit"])
+        if bg["type"] == "gif" and bg["paths"]:
+            key = ("bg", tuple(bg["paths"]), bg["fit"], bg["speed"])
             used.add(key)
-            moving = self._player(key, lambda: Player(bg["paths"], self.size, bg["fit"])).frame(now)
-        elif bg["type"] == "screen":
-            key = ("bg", "screen", bg["monitor"], bg["fit"], bg["zoom"])
-            used.add(key)
-            moving = self._player(key, lambda: ScreenMirror(self.size, bg["monitor"], bg["fit"], zoom=bg["zoom"])).frame(now)
+            moving = self._player(key, lambda: Player(bg["paths"], self.size, bg["fit"], bg["speed"] / 100)).frame(now)
         self.warning = False
         for index, it in enumerate(self.layout["items"]):
             box = it["x"], it["y"]
-            if it["kind"] == "video":
+            if it["kind"] == "gif":
                 media = self.context.media
                 if not it["path"] or it["music_only"] and not (media and media.playing):
                     continue
@@ -187,6 +188,7 @@ class Renderer:
             if tile is None or tile[0] != signature:
                 tile = self.tiles[index] = (signature, self._draw(it, state))
             layers.append((id(tile[1]), tile[1], box))
+            self.showing.add(index)
         for key in [k for k in self.players if k not in used]:
             self.players.pop(key).close()
         still = tuple(str(v) for v in bg.values())
@@ -212,6 +214,70 @@ class Renderer:
         self.held = moving, layers
         self.last_key, self.last_image = key, image
         return image
+
+    # What the board can play by itself: one GIF, with the rest of the layout drawn over it.
+    def _gif(self):
+        """Position of the only moving picture in the layout (-1 for the background), or None."""
+        bg, media = self.layout["bg"], self.context.media
+        found = []
+        if bg["type"] == "gif" and bg["paths"]:
+            found.append(-1)
+        found += [i for i, it in enumerate(self.layout["items"]) if it["kind"] == "gif" and it["path"] and
+                  (not it["music_only"] or media and media.playing)]
+        return found[0] if len(found) == 1 else None
+
+    def _baked(self, gif):
+        """Items that become part of the GIF's own pictures: what is under it, and photos over it."""
+        items, baked = self.layout["items"], set()
+        for index, it in enumerate(items):
+            if index == gif or it["kind"] not in FIXED or index > gif and it["kind"] != "image":
+                continue
+            if index < gif and not overlap(it, items[gif]):
+                continue
+            if not any(overlap(it, items[i]) for i in range(index) if i not in baked and i != gif):
+                baked.add(index)
+        return baked
+
+    def plan(self):
+        """How to make the clip for this layout, or None when it has to be sent picture by picture. Call after render."""
+        gif = self._gif()
+        if gif is None:
+            return None
+        bg, items = self.layout["bg"], self.layout["items"]
+        baked = self._baked(gif)
+        look = bg, gif, [(i, items[i]) for i in sorted(baked | {gif} - {-1})]
+        key = repr(look)
+        if self._plan[0] != key:
+            under, over = (self._still(bg) if gif >= 0 else Image.new("RGB", self.size, color(bg["color"])[:3])), None
+            for index in sorted(baked):
+                it = items[index]
+                tile = self._draw(it, self._state(it))
+                if index < gif:
+                    under.paste(tile, (it["x"], it["y"]), tile)
+                else:
+                    over = over or Image.new("RGBA", self.size)
+                    over.alpha_composite(tile, (it["x"], it["y"]))
+            source = items[gif] if gif >= 0 else None
+            self._plan = key, dict(
+                paths=[source["path"]] if source else list(bg["paths"]), fit=(source or bg)["fit"], speed=max(10, (source or bg)["speed"]),
+                box=(source["x"], source["y"], source["w"], source["h"]) if source else (0, 0, *self.size),
+                under=under, over=over, dim=0 if source else bg["dim"], skip=baked, gif=gif)
+        return self._plan[1]
+
+    def overlay(self, plan):
+        """What goes over the clip, as a transparent picture. The same object comes back while nothing changes."""
+        items = self.layout["items"]
+        parts = [(i, self.tiles[i][1]) for i in sorted(self.tiles) if i in self.showing and i not in plan["skip"]]
+        key = plan["gif"], tuple((i, id(tile), items[i]["x"], items[i]["y"]) for i, tile in parts), repr(plan["box"])
+        if self._over[0] != key:
+            whole = Image.new("RGBA", self.size)
+            for i, tile in parts:
+                whole.alpha_composite(tile.convert("RGBA"), (items[i]["x"], items[i]["y"]))
+                if i < plan["gif"]:
+                    x, y, w, h = plan["box"]
+                    whole.paste((0, 0, 0, 0), (x, y, x + w, y + h))
+            self._over = key, whole, parts
+        return self._over[1]
 
     @staticmethod
     @lru_cache(maxsize=8)

@@ -99,7 +99,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
     </div>
     <div class="case" role="img" aria-label="Ilustração da placa amarela com a tela ligada dentro de um gabinete">
       <svg viewBox="0 0 700 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="fans"></svg>
-      <div class="pcb" id="pcb"><i></i><i></i><i></i><i></i><b></b><div class="vid" id="tela"><img src="img/aneis.png" alt="Layout Anéis"></div></div>
+      <div class="pcb" id="pcb"><i></i><i></i><i></i><i></i><b></b><div class="vid" id="tela"><picture><source media="(prefers-reduced-motion:reduce)" srcset="img/gif-com-dados.png"><img src="img/gif-com-dados-animado.webp" alt="Layout GIF com dados"></picture></div></div>
     </div>
   </div>
   <div class="pick" id="layouts">
@@ -113,7 +113,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <h2>O que ele mostra</h2>
   <div class="feat">
     <div><h3>Temperatura e uso</h3><p>CPU, GPU, disco, memória e placa-mãe, além de ventoinhas, consumo, clock e internet. O que aparece depende dos sensores do seu PC.</p></div>
-    <div><h3>Imagens e GIFs</h3><p>Coloque sua foto, logo ou GIF na tela inteira ou junto com os dados do PC.</p></div>
+    <div><h3>Imagens e GIFs</h3><p>Coloque sua foto ou GIF na tela inteira ou com os dados do PC por cima. O GIF fica gravado na placa e toca de lá, na velocidade em que foi feito, até perto de 30 quadros por segundo.</p></div>
     <div><h3>FPS do jogo</h3><p>Um layout só para jogo entra quando você abre a tela cheia e sai quando você fecha.</p></div>
     <div><h3>Música</h3><p>Nome, artista, capa e barras que acompanham o som que está tocando no Windows.</p></div>
     <div><h3>Do jeito que você montar</h3><p>Editor de arrastar com anéis, ponteiros, gráficos, textos, imagens e fontes. A tela gira em 0°, 90°, 180° e 270°.</p></div>
@@ -169,7 +169,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
     <div><h3 style="margin:0">Já testado</h3><ul class="st">
       <li>O programa abre no Windows</li><li>A temperatura da GPU aparece</li><li>Layouts e música</li><li>O Windows reconhece a placa pela USB</li><li>A placa de verdade funciona com o firmware da tela ILI9341</li></ul></div>
     <div class="wait"><h3 style="margin:0">Falta resolver ou confirmar</h3><ul class="st">
-      <li>A imagem na placa de verdade: no primeiro teste saiu em blocos, e a correção está em teste</li><li>A fluidez dos GIFs na placa de verdade</li><li>A temperatura da CPU, que depende do driver opcional</li><li>O instalador em um Windows de verdade</li><li>A versão da tela com ST7789</li></ul></div>
+      <li>A versão 2.1.0 na placa de verdade</li><li>A nitidez da imagem e a fluidez dos GIFs</li><li>A temperatura da CPU, que depende do driver opcional</li><li>O instalador em um Windows de verdade</li><li>A versão da tela com ST7789</li></ul></div>
   </div>
   <p style="margin-top:28px">Testou aí? <a href="https://github.com/amagnata/mag-visor/issues">Conte o resultado no GitHub</a>, dizendo qual tela veio na sua placa.</p>
 </section>
@@ -179,6 +179,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <div class="faq">
     <details><summary>O Windows avisou que o programa é desconhecido. É normal?</summary><p>Sim. O instalador ainda não tem assinatura digital, então o Windows pode mostrar esse aviso. Baixe só por este site ou pelo GitHub, onde o código está aberto e há um código de conferência (SHA-256) do arquivo.</p></details>
     <details><summary>Para que serve o driver PawnIO?</summary><p>Ele permite ler a temperatura da CPU e da placa-mãe. É opcional na instalação. Alguns jogos com antitrapaça podem reclamar dele, e dá para remover em Aplicativos do Windows.</p></details>
+    <details><summary>Dá para colocar vídeo?</summary><p>Vídeo não, porque o USB da placa não leva vídeo com boa qualidade. Se quiser um trecho, transforme em GIF. Os curtos tocam melhor, porque cabem inteiros na memória da placa.</p></details>
     <details><summary>Dá para voltar a placa como estava?</summary><p>Sim. Antes de gravar, o MAG salva um backup completo da placa. Em Visor, clique em “Voltar um backup” e escolha o arquivo.</p></details>
     <details><summary>O MAG envia meus dados para algum lugar?</summary><p>Os dados do PC vão só para a placa, pela USB. O programa usa a internet só para duas coisas: procurar versão nova no GitHub e, se você informar uma cidade, buscar o clima no Open-Meteo.</p></details>
   </div>
@@ -191,7 +192,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
 </footer>
 <script>
 {
-const L=[["aneis","Anéis"],["painel","Painel"],["temperaturas","Temperaturas"],["cyberpunk","Cyberpunk"],["jogo","Jogo"],["musica","Música"],["vertical","Vertical",1],["graficos","Gráficos"],["relogio-analogico","Relógio analógico"],["relogio-e-clima","Relógio e clima"],["terminal","Terminal"],["minimalista","Minimalista"]];
+const L=[["gif-com-dados","GIF com dados"],["painel","Painel"],["aneis","Anéis"],["temperaturas","Temperaturas"],["cyberpunk","Cyberpunk"],["jogo","Jogo"],["musica","Música"],["vertical","Vertical",1],["graficos","Gráficos"],["relogio-analogico","Relógio analógico"],["relogio-e-clima","Relógio e clima"],["terminal","Terminal"],["minimalista","Minimalista"],["plasma-e-relogio","Plasma e relógio"],["so-gif","Só GIF"],["vertical-com-gif","Vertical com GIF",1]];
 const $=i=>document.getElementById(i),row=$('row'),tela=$('tela'),first=tela.innerHTML;
 row.innerHTML=L.map(([s,n,v],i)=>`<button type="button" aria-pressed="${!i}"><img src="img/${s}.png" width="${v?240:320}" height="${v?320:240}" alt="">${n}</button>`).join('');
 [...row.children].forEach((b,i)=>b.addEventListener('click',()=>{

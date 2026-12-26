@@ -34,6 +34,7 @@ def report(engine):
         f"Exibidos {link.real_fps:.1f} por segundo, desenhados {engine.drawn_fps:.1f}",
         f"Placa: {stats.get('frame', 0) / 1000:.1f} ms por quadro, decodificação {stats.get('decode', 0) / 1000:.1f} ms, "
         f"{stats.get('errors', 0)} erros",
+        f"GIF: {link.gif or 'nenhum na placa'}",
         f"Envio: qualidade {link.sending.get('quality')}, {link.sending.get('bytes')} bytes",
         f"Sensores: {sensors.status}; administrador: {sensors.full_access}; {len(sensors.raw)} leituras; temperaturas: {temperatures}",
         f"Problema: {engine.problem or 'nenhum'}"))
@@ -52,12 +53,15 @@ def measure(target, seconds=15):
         limit = time.monotonic() + 40
         while engine.link.state != "connected" and time.monotonic() < limit:
             time.sleep(0.2)
-        for name in ("Só vídeo", "Vídeo com dados", "Espelho do monitor", "Painel"):
+        for name in ("Só GIF", "GIF com dados", "Painel"):
             if name not in engine.settings.layouts or engine.link.state != "connected":
                 continue
             engine.settings["active"] = name
             engine.refresh()
+            limit = time.monotonic() + 90  # The first time, the GIF has to be made and stored.
             time.sleep(4)
+            while engine.moving and engine.link.state == "connected" and time.monotonic() < limit and not engine.link.gif.startswith("Tocando"):
+                time.sleep(0.5)
             rates = []
             for _ in range(seconds):
                 time.sleep(1)

@@ -65,7 +65,7 @@ A tela usa o barramento HSPI a 40 MHz na inicialização.
 | Área | Início | Tamanho |
 |---|---|---|
 | Programa | `0x10000` | 1 MB |
-| Clipe gravado | `0x110000` | 2,875 MB |
+| GIFs gravados (até 8) | `0x110000` | 2,875 MB |
 
 As imagens em `firmware/bin` são completas e vão no endereço `0x0`:
 

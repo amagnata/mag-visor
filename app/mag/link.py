@@ -1,7 +1,5 @@
-"""USB link with the board: protocol, reconnection and adaptive picture encoding."""
+"""USB link with the board: protocol, reconnection and what goes to its memory."""
 import collections
-import hashlib
-import io
 import queue
 import struct
 import threading
@@ -9,17 +7,24 @@ import time
 import zlib
 
 import numpy as np
+from PIL import ImageDraw
 import serial
 from serial.tools.list_ports import comports
+
+from .gif import LARGEST, Overlay, encoded
 
 BOOT_BAUD = 921600
 FAST_BAUDS = (2000000, 1500000)
 BAND = 16
-CLIP_MAGIC = 0x3347414D
+CLIP_BLOCK = 65536  # Clips begin at multiples of this in the memory of the board.
+CLIPS = 8
 MAX_JPEG = 12000
-LIVE_QUALITY = 20  # Below this a picture turns into visible blocks, so the rate gives way instead.
-LATEST_FIRMWARE = 3
+LIVE_QUALITY = 88  # For what moves and is sent by the PC. Looks come first, so the rate gives way.
+LATEST_FIRMWARE = 4
 REPLIES = b"KENIU"
+
+
+Scene = collections.namedtuple("Scene", "clip overlay")  # A GIF for the board to play and the picture that goes over it.
 
 
 class LinkError(OSError):
@@ -44,20 +49,6 @@ def rgb565(image):
     """Big-endian RGB565, the byte order the panel takes."""
     rgb = np.asarray(image, dtype=np.uint16)
     return (((rgb[:, :, 0] & 248) << 8) | ((rgb[:, :, 1] & 252) << 3) | (rgb[:, :, 2] >> 3)).astype(">u2")
-
-
-def encode_jpeg(image, target, quality, floor=5):
-    """JPEG near `target` bytes. Returns the data and the quality to start from next time."""
-    for _ in range(4):
-        buffer = io.BytesIO()
-        image.save(buffer, "JPEG", quality=quality, subsampling=2, optimize=True)
-        size = buffer.tell()
-        lowest = floor if size <= MAX_JPEG else 5
-        if size <= target or quality <= lowest:
-            break
-        quality = max(lowest, min(quality - 1, int(quality * (target / size) ** 1.1)))
-    following = min(92, quality + (3 if size < target * 0.7 else 1)) if size < target * 0.9 else quality
-    return buffer.getvalue(), following
 
 
 class Board:
@@ -111,7 +102,7 @@ class Board:
             self.buffer += self.line.read(waiting)
         found = []
         while len(self.buffer) >= 4:
-            if self.buffer[0] != 0xA7 or self.buffer[1] not in REPLIES or self.buffer[3] > 64:
+            if self.buffer[0] != 0xA7 or self.buffer[1] not in REPLIES:
                 del self.buffer[0]
                 continue
             end = 4 + self.buffer[3]
@@ -160,8 +151,7 @@ class Board:
         raise LinkError("A placa parou de responder.")
 
     def stream(self, kind, payload, window=3):
-        """Sends picture data without waiting for each answer. Returns the time spent blocked."""
-        started = time.perf_counter()
+        """Sends picture data without waiting for each answer."""
         self._settle(self._replies(False))
         begun = time.monotonic()
         while len(self.waiting) >= window:
@@ -171,9 +161,16 @@ class Board:
                 # Everything in flight was lost. A board that is really gone fails the statistics check instead.
                 self.waiting.clear()
                 self.damaged = True
-        blocked = time.perf_counter() - started
         self.waiting[self._send(kind, payload)] = len(payload)
-        return blocked
+
+    def picture(self, data):
+        """Sends one JPEG, in parts when it is larger than a packet."""
+        if len(data) <= MAX_JPEG:
+            self.stream(b"J", data)
+            return
+        parts = [data[at:at + MAX_JPEG - 1] for at in range(0, len(data), MAX_JPEG - 1)]
+        for number, part in enumerate(parts):
+            self.stream(b"M" if number == len(parts) - 1 else b"j", bytes((number,)) + part)
 
     def drain(self, timeout=2):
         limit = time.monotonic() + timeout
@@ -232,6 +229,12 @@ class Board:
     def stats(self):
         return self._parse_stats(self.request(b"?")[1])
 
+    def clips(self):
+        """What is stored in the board: {token: (offset, bytes, rotation)}."""
+        data = self.request(b"G")[1]
+        found = (struct.unpack_from("<IIB16s", data, at) for at in range(0, len(data), 25))
+        return {token: (offset, size, rotation) for offset, size, rotation, token in found}
+
     def ask_stats(self):
         """Requests statistics without stopping the pictures. The answer lands in latest_stats."""
         self._stats_number = self._send(b"?")
@@ -254,6 +257,7 @@ class ScreenLink(threading.Thread):
         self.settings = {}
         self.fps_limit = 30
         self.sending = {}
+        self.gif = ""  # What is happening with the GIF of the active layout.
         self._picture = None
         self._fresh = threading.Event()
         self._jobs = queue.Queue()
@@ -261,8 +265,9 @@ class ScreenLink(threading.Thread):
         self._idle = threading.Event()
 
     # Called from other threads.
-    def submit(self, image, video=False):
-        self._picture = (image, video)
+    def submit(self, image, moving=False):
+        """`image` is a picture, or a Scene when the firmware plays GIFs."""
+        self._picture = (image, moving)
         self._fresh.set()
 
     def set(self, **settings):
@@ -363,11 +368,13 @@ class ScreenLink(threading.Thread):
             applied["_save"] = 0
 
     def _serve(self, board):
+        player = ScenePlayer(self, board) if board.info["version"] >= 4 else None
+        self.gif = ""
         # `shown` is the last picture sent. Bands that are not `exact` still carry JPEG losses.
         applied, shown, shown_picture, exact = {}, None, None, None
-        share, calm = 0.9, 0
-        quality, last_jpeg, credit, heavy = 50, 0.0, 0.0, 0
-        updates = jpegs = blocks = 0
+        last_jpeg, credit, heavy = 0.0, 0.0, 0
+        waiting = None  # What is shown while a GIF is being stored.
+        updates = 0
         next_stats = time.monotonic() + 1
         base, answered = None, time.monotonic()
         self.sending = {}
@@ -396,6 +403,8 @@ class ScreenLink(threading.Thread):
                 self._apply(board, applied)
                 if applied.pop("_moved", False):
                     shown = shown_picture = None
+                    if player:
+                        player.playing = None
             now = time.monotonic()
             if now >= next_stats:
                 board.ask_stats()
@@ -405,9 +414,7 @@ class ScreenLink(threading.Thread):
                 if base:
                     span = (stats["millis"] - base["millis"]) / 1000
                     self.real_fps = (stats["frames"] - base["frames"] + updates) / span if span > 0 else 0
-                    if jpegs > 5:
-                        share, calm = self._share(share, calm, stats["frame"], blocks / jpegs)
-                updates = jpegs = blocks = 0
+                updates = 0
                 base = self.board_stats = stats
                 answered = now
             elif now - answered > 5:
@@ -415,10 +422,23 @@ class ScreenLink(threading.Thread):
             if board.damaged:
                 board.damaged = False
                 shown = shown_picture = None
+                if player:
+                    player.playing = None
             picture = self._picture
             if picture is None:
                 continue
-            image, video = picture
+            image, moving = picture
+            if isinstance(image, Scene):
+                poster = player.show(image, applied) if player else image.clip.poster
+                if poster is None:  # The board is playing by itself.
+                    shown = shown_picture = None
+                    continue
+                if waiting is None or waiting[0] is not poster:
+                    waiting = poster, False
+                picture, image, moving = waiting, *waiting
+            elif player and player.wanted:
+                player.leave()
+                self.gif = ""
             size = (240, 320) if applied.get("rotation", 1) % 2 == 0 else (320, 240)
             if image.size != size:
                 continue
@@ -427,22 +447,20 @@ class ScreenLink(threading.Thread):
                 continue
             shown_picture = picture
             room = min(self.baud / 10, board.line_rate or self.baud)
-            target = min(MAX_JPEG, room * period * share)
+            target = min(MAX_JPEG, room * period * 0.9)
             if changed:
                 pixels = rgb565(image)
-                packets = self._bands(pixels, shown, target if video else None)
-                if packets is not None and not video:
-                    # A single big change is sent whole; repeated ones become JPEG to keep the pace.
-                    heavy = heavy + 1 if sum(len(p) + 14 for _, p in packets) > target else 0
-                    if heavy > 2:
-                        packets = None
-                if packets is None:
-                    data, quality = encode_jpeg(image, target, quality, LIVE_QUALITY)
-                    blocks += board.stream(b"J", data) > period * 0.25
-                    jpegs += 1
-                    shown, exact, credit, last_jpeg = pixels, np.zeros((size[1] + BAND - 1) // BAND, bool), 0.0, now
-                    self.sending = dict(quality=quality, bytes=len(data))
-                    continue
+                packets = self._bands(pixels, shown, target if moving else None)
+                size_exact = sum(len(p) + 14 for _, p in packets) if packets is not None else float("inf")
+                # A single big change is sent whole; repeated ones become JPEG to keep the pace.
+                heavy = heavy + 1 if size_exact > target else 0
+                if moving and packets is None or heavy > 2:
+                    data = encoded(image, LIVE_QUALITY, LARGEST if player else MAX_JPEG)
+                    if len(data) < size_exact:
+                        board.picture(data)
+                        shown, exact, credit, last_jpeg = pixels, np.zeros((size[1] + BAND - 1) // BAND, bool), 0.0, now
+                        self.sending = dict(quality=LIVE_QUALITY, bytes=len(data))
+                        continue
                 if shown is None:
                     exact = np.ones((size[1] + BAND - 1) // BAND, bool)
                 for kind, payload in packets:
@@ -467,18 +485,6 @@ class ScreenLink(threading.Thread):
                 board.request(b"S")
         except OSError:
             pass
-
-    def _share(self, share, calm, draw_micros, blocked):
-        """Next share of the line for each picture, decided once a second.
-
-        Smaller pictures only help when the USB line is what holds the rate back, not when the board is still drawing.
-        """
-        possible = min(self.fps_limit, 1e6 / max(1, draw_micros))
-        if blocked > 0.25 and self.real_fps < 0.93 * possible:
-            return max(0.4, share * 0.85), 0
-        if calm >= 4:
-            return min(0.95, share * 1.02), 0
-        return share, calm + 1
 
     @staticmethod
     def _pack(pixels, left, top, right, bottom):
@@ -507,26 +513,122 @@ class ScreenLink(threading.Thread):
                 return None
         return packets
 
-    # ------------------------------------------------------------------ clip
 
-    def upload_clip(self, frames, interval, rotation, done=None):
-        """Stores ready JPEG frames in the board's flash memory."""
-        body = b"".join(struct.pack("<H", len(frame)) + frame for frame in frames)
-        token = hashlib.blake2s(body, digest_size=16).digest()
+class ScenePlayer:
+    """Keeps the clip of a scene in the board and what is drawn over it."""
 
-        def job(board):
-            if len(body) > board.info["capacity"]:
-                raise LinkError("O clipe não cabe na memória da placa.")
-            header = struct.pack("<IIIB16s", CLIP_MAGIC, len(body), int(interval * 1e6), rotation, token)
-            status, _ = board.request(b"B", header, timeout=5)
-            if status == "U":
-                for offset in range(0, len(body), 4096):
-                    if self._quit.is_set():
-                        raise LinkError("Envio interrompido.")
-                    board.request(b"W", body[offset:offset + 4096], timeout=5)
-                    self.progress = (offset + 4096) / len(body)
-                board.request(b"F", timeout=5)
-            board.info["clip"] = token
-            return token
+    def __init__(self, link, board):
+        self.link, self.board = link, board
+        self.stored = board.clips()
+        self.playing = None
+        self.used = {}  # When each clip was last on the screen.
+        self.overlay, self.indexes, self.drawn = Overlay(), None, None
+        self.since, self.wanted, self.sent = 0.0, None, 0
+        self._poster = (None, None)
 
-        self.run_job(job, done)
+    def leave(self):
+        self.playing = self.wanted = self.drawn = None
+        self.sent = 0
+
+    def show(self, scene, applied):
+        """One step towards the scene. Returns the picture to show meanwhile, or None once the board is playing."""
+        clip, now = scene.clip, time.monotonic()
+        if clip.token != self.wanted:
+            self.wanted, self.since, self.sent, self.playing = clip.token, now, 0, None
+        if clip.token in self.stored:
+            if self.playing != clip.token:
+                self.board.drain()
+                self.drawn = self.indexes = None
+                self.board.request(b"Q", b"\xff")
+                self._draw(scene.overlay)
+                self.board.drain()
+                self.board.request(b"P", clip.token)
+                self.playing, self.started = clip.token, now
+                if applied.get("idle", (0,))[0] == 2:
+                    applied["_save"] = now + 3
+            elif scene.overlay is not self.drawn:
+                self._draw(scene.overlay)
+            elif self.link.board_stats.get("playing") == 0 and now - self.started > 4:
+                self.playing = None  # The board stopped by itself; start again.
+            self.used[clip.token] = now
+            self.link.gif = "Tocando da memória da placa"
+            self.link.progress = None
+            self.link.sending = dict(quality=clip.quality, bytes=len(clip.body) // clip.count)
+            return None
+        self._store(clip, now)
+        return self._waiting(scene)
+
+    def _draw(self, picture):
+        self.drawn = picture
+        indexes, repaint = self.overlay.index(picture)
+        if repaint:
+            entries = self.overlay.packed()
+            self.board.stream(b"V", b"\1" + entries)
+        for band in range(indexes.shape[0] // BAND):
+            part = indexes[band * BAND:(band + 1) * BAND]
+            before = self.indexes[band * BAND:(band + 1) * BAND] if self.indexes is not None else np.zeros_like(part)
+            # With new colours the same numbers mean something else.
+            if np.array_equal(part, before) and not (repaint and part.any()):
+                continue
+            self.board.stream(b"Q", bytes((band,)) + (zlib.compress(part.tobytes(), 6) if part.any() else b""))
+        self.indexes = indexes
+
+    def _store(self, clip, now):
+        """Sends one block of the clip, so the rest of the link keeps working in between."""
+        if not self.sent:
+            place, last_used = self._place(len(clip.body), now)
+            # Passing by quickly, as in a carousel, is not worth wearing the memory or losing another clip in use.
+            if now - self.since < (60 if last_used and now - last_used < 1800 else 2):
+                self.link.gif = "Mostrando a primeira imagem"
+                return
+            self.board.drain()
+            header = struct.pack("<IIB16s", place, len(clip.body), self.link.settings.get("rotation", 1), clip.token)
+            self.board.request(b"B", header, timeout=5)
+            self.stored = {t: c for t, c in self.stored.items() if c[0] + c[1] <= place or c[0] >= place + len(clip.body)}
+        self.board.drain()
+        block = struct.pack("<I", self.sent) + clip.body[self.sent:self.sent + MAX_JPEG]
+        for attempt in range(4):
+            try:
+                self.board.request(b"W", block, timeout=4)
+                break
+            except LinkError:
+                if attempt == 3:
+                    raise
+        self.sent += len(block) - 4
+        self.link.progress = self.sent / len(clip.body)
+        self.link.gif = f"Gravando na placa: {self.link.progress:.0%}"
+        self.link._fresh.set()
+        if self.sent >= len(clip.body):
+            self.board.request(b"F", timeout=5)
+            self.stored = self.board.clips()
+            self.sent = 0
+
+    def _place(self, size, now):
+        """The free space for a clip, or the one whose clips have been out of use the longest."""
+        end = CLIP_BLOCK + self.board.info["capacity"]
+        starts = {CLIP_BLOCK} | {-(-(offset + length) // CLIP_BLOCK) * CLIP_BLOCK for offset, length, _ in self.stored.values()}
+        choices = []
+        for start in starts | {(end - size) // CLIP_BLOCK * CLIP_BLOCK}:
+            if start + size > end or start < CLIP_BLOCK:
+                continue
+            lost = [t for t, (offset, length, _) in self.stored.items() if offset < start + size and start < offset + length]
+            if not lost and len(self.stored) >= CLIPS:
+                continue
+            choices.append((max((self.used.get(t, 1.0) for t in lost), default=0.0), len(lost), start))
+        if not choices:
+            raise LinkError("O GIF não cabe na memória da placa.")
+        last_used, _, start = min(choices)
+        return start, last_used
+
+    def _waiting(self, scene):
+        """The first picture of the GIF with a line that grows as it is sent."""
+        width, height = scene.clip.poster.size
+        length = int(width * (self.link.progress or 0) / 16) * 16 if self.sent else 0
+        key = scene.clip.token, id(scene.overlay), length
+        if self._poster[0] != key:
+            image = scene.clip.poster.copy()
+            image.paste(scene.overlay, (0, 0), scene.overlay)
+            if length:
+                ImageDraw.Draw(image).rectangle((0, height - 3, length, height), fill=(53, 214, 255))
+            self._poster = key, image
+        return self._poster[1]

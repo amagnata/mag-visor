@@ -17,7 +17,7 @@ def run(target):
         with open(target, "w", encoding="utf-8") as output:
             output.write("\n".join(lines) + "\n")
 
-    for name in ("numpy", "PIL.Image", "av", "psutil", "serial", "mss", "soundcard", "esptool", "esptool.targets.esp32",
+    for name in ("numpy", "PIL.Image", "psutil", "serial", "soundcard", "esptool", "esptool.targets.esp32",
                  "winrt.windows.media.control", "winrt.windows.storage.streams", "PySide6.QtWidgets", "PySide6.QtNetwork"):
         step("biblioteca " + name, lambda name=name: importlib.import_module(name) and None)
 
@@ -31,23 +31,12 @@ def run(target):
                 painter.close()
         return f"{len(ready())} layouts"
 
-    def video():
-        from .media import make_clip
-        frames, seconds = make_clip("demo:neon", (320, 240), "fill", 30, 3_010_560, seconds=2.0)
-        return f"{len(frames)} quadros em {seconds:.1f} s"
-
-    def mirror():
-        from .media import ScreenMirror
-        copier, count, last, end = ScreenMirror((320, 240)), 0, None, time.time() + 3
-        while time.time() < end:
-            image = copier.frame(0)
-            count += image is not last
-            last = image
-            time.sleep(0.005)
-        copier.close()
-        if copier.error:
-            raise OSError(copier.error)
-        return f"{count / 3:.0f} quadros por segundo"
+    def gif():
+        from PIL import Image
+        from .gif import make_clip
+        plan = dict(paths=["demo:neon"], fit="fill", speed=100, box=(0, 0, 320, 240), under=Image.new("RGB", (320, 240)), over=None, dim=0)
+        clip = make_clip(plan, 2_949_120)
+        return f"{clip.count} imagens, {clip.fps:.1f} por segundo, qualidade {clip.quality}, {len(clip.body) // 1024} KB"
 
     def sensors():
         from .sensors import CATALOG, Sensors
@@ -82,7 +71,7 @@ def run(target):
         QApplication.instance() or QApplication(sys.argv[:1])
         return QApplication.platformName()
 
-    for name, action in (("layouts", screens), ("vídeo", video), ("espelho do monitor", mirror), ("portas", ports), ("janela", window),
+    for name, action in (("layouts", screens), ("GIF", gif), ("portas", ports), ("janela", window),
                          ("música", music), ("sensores", sensors)):
         step(name, action)
     lines.append("FIM")
