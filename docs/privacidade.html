@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Política de privacidade do MAG</title>
+<meta name="description" content="Quais dados o MAG e o site usam, para onde vão e quais são os seus direitos pela LGPD.">
+<link rel="icon" href="img/icone.png">
+<link rel="stylesheet" href="textos.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Principal"><a class="logo" href="./">MAG</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a></nav>
+  <h1>Política de privacidade</h1>
+  <p>O que o programa MAG e este site fazem com os seus dados, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
+  <p>Em vigor desde 28 de dezembro de 2026.</p>
+</header>
+<main>
+<section class="sum">
+  <h2>Em resumo</h2>
+  <ul>
+    <li>O MAG não tem cadastro, anúncios nem rastreamento, e não envia os dados do seu PC para o autor.</li>
+    <li>Temperaturas, FPS, música, fotos e GIFs ficam no seu PC e na placa ligada pela USB.</li>
+    <li>O programa usa a internet para procurar versão nova no GitHub e, só se você informar uma cidade, para buscar o clima no Open-Meteo.</li>
+    <li>Este site não cria cookies e não usa ferramentas de estatística.</li>
+  </ul>
+</section>
+
+<h2>Quem é o responsável</h2>
+<p>O MAG é um projeto pessoal e gratuito mantido por <a href="https://github.com/amagnata">amagnata</a>, no GitHub, que decide como o programa e o site funcionam e é o responsável por esta política.</p>
+
+<h2>O que o programa lê no seu PC</h2>
+<p>Para montar a imagem da tela, o MAG lê:</p>
+<ul>
+  <li>temperaturas, uso, consumo, clock e ventoinhas das peças, espaço em disco, bateria, tempo ligado e velocidade da internet;</li>
+  <li>o nome do programa em primeiro plano, se ele está em tela cheia e os quadros por segundo, para mostrar o FPS e o layout de jogo;</li>
+  <li>nome, artista e capa da música que está tocando no Windows;</li>
+  <li>o volume do som que sai do PC, quando o layout tem barras de música. O som é medido na hora e não é gravado. O microfone não é usado;</li>
+  <li>as imagens e os GIFs que você escolher.</li>
+</ul>
+<p>Tudo isso é processado no seu PC e segue só para a placa, pela USB. O autor não recebe nem consegue ver esses dados.</p>
+
+<h2>O que fica guardado, e onde</h2>
+<p>Na pasta <strong>%LOCALAPPDATA%\MAG</strong> do seu Windows ficam:</p>
+<ul>
+  <li>suas opções e layouts, incluindo a cidade do clima e o caminho das imagens escolhidas;</li>
+  <li>imagens de layouts importados, GIFs já preparados para a placa e instaladores de atualização baixados;</li>
+  <li>os backups da placa. O backup copia toda a memória dela. Se a placa já teve outro programa, a cópia pode conter o que ele guardou, como uma senha de Wi-Fi;</li>
+  <li>registros de erro, que podem mostrar caminhos de arquivos e, com eles, o seu nome de usuário do Windows.</li>
+</ul>
+<p>Os GIFs também ficam gravados na memória da placa.</p>
+<p>O MAG não apaga essa pasta quando é desinstalado. Para apagar tudo, desinstale o programa e exclua a pasta. Antes de vender ou dar a placa, grave outro conteúdo nela, porque o último GIF continua na memória.</p>
+
+<h2>Quando o programa usa a internet</h2>
+<ul>
+  <li><strong>GitHub, para atualizar.</strong> O MAG procura versão nova logo depois de abrir e a cada 12 horas, e baixa o instalador quando existe uma. Como em qualquer acesso à internet, o GitHub recebe o seu endereço IP e o horário. O pedido leva só o nome “MAG”, sem dados do seu PC. Para desligar, desmarque “Procurar e baixar sozinho”, em Atualização. A instalação só acontece quando você clica.</li>
+  <li><strong>Open-Meteo, para o clima.</strong> Só funciona se você informar uma cidade. O serviço recebe o nome dela, as coordenadas da cidade e o seu endereço IP, a cada 15 minutos. O MAG não usa a localização do seu PC. O Open-Meteo informa que apaga os registros depois de 90 dias. Para desligar, apague a cidade. Veja os <a href="https://open-meteo.com/en/terms">termos e a privacidade do Open-Meteo</a>.</li>
+</ul>
+
+<h2>O que acontece neste site</h2>
+<ul>
+  <li><strong>Hospedagem.</strong> O site fica no GitHub Pages. O GitHub registra o endereço IP de quem visita, por segurança. O autor do MAG não tem acesso a esses registros. Veja a <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">política de privacidade do GitHub</a>.</li>
+  <li><strong>Cookies.</strong> O site não cria cookies nem guarda nada no seu navegador além do cache comum das páginas. Não há estatística de visitas, redes de anúncios, nem fontes ou scripts de outros sites. Por isso não existe aviso de cookies.</li>
+  <li><strong>Links da Shopee.</strong> São links de afiliado. Ao clicar, você sai deste site, e a Shopee pode usar cookies e identificar que a visita veio daqui para calcular a comissão. Valem as regras de privacidade dela. A compra é feita na Shopee, e o MAG não pede nem recebe por este site o seu nome, endereço ou pagamento.</li>
+</ul>
+
+<h2>Se você pedir ajuda</h2>
+<p>O botão “Copiar diagnóstico” só copia um texto para você colar onde quiser. Ele traz a versão, o estado da placa e dos sensores, as temperaturas e o último problema. Leia antes de enviar.</p>
+<p>As <a href="https://github.com/amagnata/mag-visor/issues">Issues do GitHub</a> são públicas e mostram o seu usuário de lá. Não coloque nelas senhas, documentos, telefone, backups da placa ou outros dados pessoais. O que você publicar ali é usado para responder e corrigir o programa, e você pode editar ou pedir a remoção.</p>
+
+<h2>Por que esses dados são usados</h2>
+<ul>
+  <li>Clima e respostas a pedidos de ajuda: para fazer o que você pediu (art. 7º, V, da LGPD).</li>
+  <li>Procura de atualização e registros de segurança da hospedagem: interesse legítimo em manter o programa corrigido e o site protegido (art. 7º, IX).</li>
+</ul>
+<p>O autor não vende dados, não monta perfil de ninguém e não toma decisões automáticas sobre você.</p>
+
+<h2>Serviços fora do Brasil</h2>
+<p>O GitHub e o Open-Meteo são serviços estrangeiros, então o endereço IP e os dados citados acima podem ser tratados fora do Brasil, conforme as políticas de cada um.</p>
+
+<h2>Seus direitos</h2>
+<p>A LGPD garante que você possa confirmar se seus dados são tratados, ver, corrigir, pedir cópia ou eliminação, saber com quem foram compartilhados, se opor ao uso e retirar um consentimento. Como quase tudo fica no seu PC, você mesmo controla esses arquivos. O que o autor pode atender diretamente são os dados que você publicou no repositório do MAG. Registros do GitHub, do Open-Meteo e da Shopee devem ser pedidos a cada empresa.</p>
+<p>Você também pode reclamar à <a href="https://www.gov.br/anpd/">Agência Nacional de Proteção de Dados (ANPD)</a> e aos órgãos de defesa do consumidor.</p>
+
+<h2 id="contato">Contato</h2>
+<p>Para falar de privacidade, <a href="https://github.com/amagnata/mag-visor/issues/new?title=Privacidade">abra uma Issue com o título “Privacidade”</a>. Ela é pública, então escreva só que quer tratar do assunto, sem dados pessoais, e o autor combina com você como continuar.</p>
+
+<h2>Crianças e adolescentes</h2>
+<p>O MAG não é voltado a crianças. Ele não tem conta, conversa, compras nem anúncios. A instalação grava um programa na placa e pode instalar um driver no Windows, então menores de idade devem usar com um responsável.</p>
+
+<h2>Segurança</h2>
+<p>As conexões com o GitHub e o Open-Meteo são criptografadas, e o MAG confere cada atualização com o código publicado antes de oferecer a instalação. A leitura dos sensores só aceita conexões do próprio PC. Nenhum sistema é totalmente seguro. Por isso, proteja sua conta do Windows e baixe o MAG só pelos endereços oficiais.</p>
+
+<h2>Mudanças</h2>
+<p>Se o MAG passar a usar outros dados, este texto muda junto, com nova data. As versões anteriores ficam no <a href="https://github.com/amagnata/mag-visor/commits/main/docs/privacidade.html">histórico público</a>.</p>
+</main>
+<footer><p><a href="./">Voltar ao site</a>. <a href="https://github.com/amagnata/mag-visor">Código aberto</a> sob a <a href="https://github.com/amagnata/mag-visor/blob/main/LICENSE">licença GPL 3</a>.</p></footer>
+</body>
+</html>

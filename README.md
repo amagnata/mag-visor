@@ -68,3 +68,9 @@ pio run -d firmware -e st7789
 O MAG é software livre sob a [GPL 3](LICENSE): você pode usar, estudar e modificar, e quem distribuir uma versão modificada precisa abrir o código também.
 
 Os componentes de outros autores estão em [licencas/COMPONENTES.txt](licencas/COMPONENTES.txt). O clima usa o [Open-Meteo](https://open-meteo.com/).
+
+## Privacidade e termos
+
+O MAG não tem cadastro nem rastreamento, e os dados do PC vão só para a placa. A internet é usada para procurar versão nova no GitHub e, se você informar uma cidade, para o clima. Veja a [política de privacidade](https://amagnata.github.io/mag-visor/privacidade.html) e os [termos de uso](https://amagnata.github.io/mag-visor/termos.html).
+
+As Issues são públicas. Não coloque nelas dados pessoais, senhas ou backups da placa.
