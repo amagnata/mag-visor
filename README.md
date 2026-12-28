@@ -19,14 +19,14 @@ A tela pode ter o controlador **ILI9341** ou **ST7789**. Há um firmware para ca
 
 ## Estado do projeto
 
-O projeto está **em teste**, e o instalador ainda não foi publicado. Esta página acompanha a versão 2.1.0, que trabalha com imagens e GIFs.
+O projeto está **em teste**, e o instalador ainda não foi publicado. Esta página acompanha a versão 2.1.1, que trabalha com imagens e GIFs.
 
 | Item | Situação |
 |---|---|
 | Programa abrindo no Windows | Testado |
 | Layouts e música | Testado no Windows |
 | Windows reconhecendo a placa pela USB | Testado |
-| Placa de verdade com tela ILI9341 | Funciona. Falta confirmar a imagem e os GIFs da 2.1.0 |
+| Placa de verdade com tela ILI9341 | Funciona. Falta confirmar a imagem e os GIFs da 2.1.1 |
 | Temperatura da GPU | Testada no Windows |
 | Temperatura da CPU | Falta confirmar, depende do driver opcional PawnIO |
 | Instalador | Falta confirmar em um Windows de verdade |

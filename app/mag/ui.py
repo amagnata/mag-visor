@@ -26,6 +26,9 @@ from .update import UpdateError, Updater
 ROOT = Path(__file__).resolve().parent.parent
 GIF_FILES = "GIFs e imagens (*.gif *.webp *.apng *.png *.jpg *.jpeg *.bmp)"
 IMAGE_FILES = "Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.gif)"
+SITE = "https://amagnata.github.io/mag-visor/"
+WEATHER_CREDIT = ('Dados do clima por <a href="https://open-meteo.com/">Open-Meteo.com</a> '
+                  '(<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>), resumidos para caber na tela.')
 STYLE = """
 * { font-family: 'Segoe UI', 'Inter'; font-size: 13px; color: #e8edf8; }
 QMainWindow, QDialog, QStackedWidget, QScrollArea, #page { background: #0f1420; border: none; }
@@ -89,6 +92,14 @@ def label(text, kind="", wrap=True):
     made = QLabel(text)
     made.setObjectName(kind)
     made.setWordWrap(wrap)
+    return made
+
+
+def links(text):
+    """A line of small text with links that open in the browser."""
+    made = label(text.replace("<a ", "<a style='color:#35d6ff' "), "hint")
+    made.setTextFormat(Qt.RichText)
+    made.setOpenExternalLinks(True)
     return made
 
 
@@ -913,7 +924,7 @@ class AutoPage(Page):
         app.editingFinished.connect(lambda: self.keep("music_app")(app.text()))
         app.setToolTip("Para um player que o Windows não reconhece como música, use o nome mostrado abaixo.")
         self.weather, self.music = label("", "hint"), label("", "hint")
-        self.add(group("Clima e música", row(label("Cidade do clima", wrap=False), city), self.weather,
+        self.add(group("Clima e música", row(label("Cidade do clima", wrap=False), city), self.weather, links(WEATHER_CREDIT),
                        row(label("App de música extra", wrap=False), app), self.music))
         self.column.addStretch()
 
@@ -929,7 +940,7 @@ class AutoPage(Page):
             box.setCurrentText(self.settings[key])
 
     def tick(self):
-        self.weather.setText(self.engine.weather.status if self.settings["city"] else "O nome da cidade vai para o serviço Open-Meteo")
+        self.weather.setText(self.engine.weather.status if self.settings["city"] else "Sem cidade, o clima fica desligado. A cidade que você escrever vai para o serviço Open-Meteo.")
         self.music.setText(self.engine.media.status)
 
 
@@ -1091,7 +1102,11 @@ class HelpPage(Page):
         self.update_button = button("Atualizar agora", window.install_update, True)
         self.add(group("Atualização", self.update_status, row(
             self.update_button, button("Procurar atualização", lambda: window.updater.check_now()),
-            self.check("auto_update", "Procurar e baixar sozinho"))))
+            self.check("auto_update", "Procurar e baixar sozinho")),
+            label("Procurar versão nova acessa o GitHub, que recebe o seu endereço IP. Nenhum dado do PC é enviado.", "hint")))
+        self.add(group("Privacidade e termos", links(
+            f'O MAG não tem cadastro nem rastreamento. <a href="{SITE}privacidade.html">Política de privacidade</a> · '
+            f'<a href="{SITE}termos.html">Termos de uso</a>')))
         self.tick()
 
     def tick(self):

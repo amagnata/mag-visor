@@ -10,10 +10,10 @@ InstallDir "$PROGRAMFILES64\MAG"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
-VIProductVersion "2.1.0.0"
+VIProductVersion "2.1.1.0"
 VIAddVersionKey /LANG=1046 ProductName "MAG"
 VIAddVersionKey /LANG=1046 FileDescription "Instalador do MAG"
-VIAddVersionKey /LANG=1046 FileVersion "2.1.0"
+VIAddVersionKey /LANG=1046 FileVersion "2.1.1"
 VIAddVersionKey /LANG=1046 LegalCopyright ""
 !define MUI_ICON "${FONTE}\app\mag.ico"
 !define MUI_UNICON "${FONTE}\app\mag.ico"
@@ -70,7 +70,7 @@ Section "Programa MAG" S_MAG
   SetShellVarContext all
   CreateShortcut "$SMPROGRAMS\MAG.lnk" "$INSTDIR\MAG.exe"
   WriteRegStr HKLM "${DESINSTALAR}" "DisplayName" "MAG"
-  WriteRegStr HKLM "${DESINSTALAR}" "DisplayVersion" "2.1.0"
+  WriteRegStr HKLM "${DESINSTALAR}" "DisplayVersion" "2.1.1"
   WriteRegStr HKLM "${DESINSTALAR}" "DisplayIcon" "$INSTDIR\MAG.exe"
   WriteRegStr HKLM "${DESINSTALAR}" "UninstallString" '"$INSTDIR\desinstalar.exe"'
   WriteRegStr HKLM "${DESINSTALAR}" "InstallLocation" "$INSTDIR"
@@ -150,6 +150,19 @@ FunctionEnd
 
 Section "Uninstall"
   !insertmacro PARAR
+  ; Names each item: the same folder holds the settings of the old MAG and the backups of the board, which stay.
+  SetShellVarContext current
+  ${If} ${FileExists} "$LOCALAPPDATA\MAG\mag2.json"
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Apagar também as suas configurações, layouts e GIFs preparados do MAG?$\r$\n$\r$\nOs backups da placa e os dados do MAG antigo não são apagados. Eles ficam em $LOCALAPPDATA\MAG." /SD IDNO IDNO manter
+    RMDir /r "$LOCALAPPDATA\MAG\midia"
+    RMDir /r "$LOCALAPPDATA\MAG\gifs"
+    RMDir /r "$LOCALAPPDATA\MAG\atualizacao"
+    Delete "$LOCALAPPDATA\MAG\mag2.*"
+    Delete "$LOCALAPPDATA\MAG\mag.log*"
+    Delete "$LOCALAPPDATA\MAG\falha.log"
+    RMDir "$LOCALAPPDATA\MAG"  ; Only when nothing is left.
+    manter:
+  ${EndIf}
   nsExec::Exec 'schtasks /Delete /F /TN "MAG Sensores"'
   Pop $0
   !insertmacro APAGAR

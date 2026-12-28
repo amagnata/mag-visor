@@ -69,4 +69,9 @@
 - **A temperatura da CPU não aparece:** rode o instalador de novo com a opção **Temperatura da CPU e da placa-mãe** marcada. Alguns jogos com antitrapaça podem reclamar do driver PawnIO, que faz essa leitura. Ele pode ser removido em Aplicativos do Windows.
 - **Voltar ao MAG antigo:** em **Visor**, clique em **Voltar um backup** e escolha o arquivo. A pasta do MAG antigo continua funcionando.
 
-O programa guarda as configurações em `%LOCALAPPDATA%\MAG`. As fotos e os GIFs não são copiados, então mantenha os arquivos no lugar.
+# Seus dados
+
+- O programa guarda as configurações em `%LOCALAPPDATA%\MAG`. As fotos e os GIFs originais não são copiados, então mantenha os arquivos no lugar.
+- Ao desinstalar, o MAG pergunta se você quer apagar as configurações. Os backups da placa e os dados do MAG antigo ficam na pasta de qualquer forma.
+- O MAG usa a internet para procurar versão nova no GitHub e, se você informar uma cidade, para buscar o clima no [Open-Meteo](https://open-meteo.com/).
+- Leia a [política de privacidade](https://amagnata.github.io/mag-visor/privacidade.html) e os [termos de uso](https://amagnata.github.io/mag-visor/termos.html).
