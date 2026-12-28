@@ -13,6 +13,7 @@ FOLDER = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local/share")))
 FILE = FOLDER / "mag2.json"
 OLD_FILE = FOLDER / "studio.json"
 MEDIA = FOLDER / "midia"
+LARGEST_IMPORT = 500 * 1024 * 1024  # Unpacked size of a layout file, which may come from someone else.
 VIDEOS = (".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v", ".mpg", ".mpeg", ".flv")
 
 # Ready layouts of version 2.0, which also had video, and what took their places.
@@ -164,6 +165,8 @@ def export_layout(name, source, target):
 
 def import_layout(source):
     with zipfile.ZipFile(source) as archive:
+        if sum(entry.file_size for entry in archive.infolist()) > LARGEST_IMPORT:
+            raise ValueError("o arquivo é grande demais para ser um layout do MAG")
         document = json.loads(archive.read("layout.json"))
         result = clean(document["layout"])
         name = str(document.get("name") or Path(source).stem)

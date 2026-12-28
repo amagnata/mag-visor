@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-P1nLifbH15V4vN2M9UYLOZ/x121tnZyClhCV3qstKBM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MAG, visor para gabinete</title>
 <meta name="claude:search" content="Site de divulgação do MAG, programa gratuito para Windows que mostra temperaturas, imagens, GIFs, relógio e música numa telinha ESP32 dentro do gabinete do PC. Tem uma placa interativa para experimentar os layouts, a ficha da placa, o passo a passo de instalação e perguntas frequentes. Visual amarelo e preto.">
@@ -191,6 +192,7 @@ summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0}details p{p
   <p><a href="privacidade.html">Política de privacidade</a> e <a href="termos.html">termos de uso</a>. Windows, ESP32, Shopee e outras marcas citadas são dos seus donos, e o MAG não é um produto dessas empresas.</p>
   <p>As telas desta página foram geradas pelo próprio programa com valores de exemplo. A placa e o gabinete são ilustrações.</p>
 </footer>
+<!-- Ao mudar este script, troque o código sha256 no começo da página: o navegador só roda o que confere -->
 <script>
 {
 const L=[["gif-com-dados","GIF com dados"],["painel","Painel"],["aneis","Anéis"],["temperaturas","Temperaturas"],["cyberpunk","Cyberpunk"],["jogo","Jogo"],["musica","Música"],["vertical","Vertical",1],["graficos","Gráficos"],["relogio-analogico","Relógio analógico"],["relogio-e-clima","Relógio e clima"],["terminal","Terminal"],["minimalista","Minimalista"],["plasma-e-relogio","Plasma e relógio"],["so-gif","Só GIF"],["vertical-com-gif","Vertical com GIF",1]];
